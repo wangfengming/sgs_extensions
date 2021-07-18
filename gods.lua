@@ -42,7 +42,7 @@ yanbaoCard = sgs.CreateSkillCard({
             reason = self:objectName(),
             who = to,
         })
-        from:loseMark('@huozhong', 4)
+        from:loseMark('@huozhong', 2)
         room:judge(judge)
         if judge:isGood() then
             from:gainMark('@huozhong')
@@ -53,7 +53,7 @@ yanbaoCard = sgs.CreateSkillCard({
                 to = to,
                 nature = sgs.DamageStruct_Fire,
             })
-            -- 造成3次1点火焰伤害
+            -- 造成 3 次 1 点火焰伤害
             room:damage(damage)
             room:damage(damage)
             room:damage(damage)
@@ -68,7 +68,7 @@ yanbao = CreateViewAsSkill({
     name = 'yanbao',
     card = yanbaoCard,
     markName = '@huozhong',
-    mark = 4,
+    mark = 2,
 })
 huozhong = sgs.CreateTriggerSkill({
     name = 'huozhong',
@@ -117,7 +117,7 @@ zhire = sgs.CreateTriggerSkill({
         elseif event == sgs.Damage then
             if damage.card and damage.card:isKindOf("FireSlash") then
                 local count = player:getMark('#zhire') + 1
-                if count == 4 then
+                if count == 2 then
                     room:setPlayerMark(player, '#zhire', 0)
                     from:gainMark("@zhire")
                     room:broadcastSkillInvoke(self:objectName())
@@ -154,7 +154,7 @@ huodun = sgs.CreateTriggerSkill({
     priority = -1,
     on_trigger = function(self, event, player, data)
         if event == sgs.EventPhaseStart then
-            if player:hasSkill(self:objectName()) and player:getPhase() == sgs.Player_Start then
+            if player:isAlive() and player:hasSkill(self:objectName()) and player:getPhase() == sgs.Player_Start then
                 player:loseMark('@huodun')
             end
         elseif event == sgs.DamageInflicted then
@@ -201,19 +201,19 @@ end
 sgs.Sanguosha:addSkills(skills)
 
 sgs.LoadTranslationTable({
-    ["gods"] = "众神！",
+    ["gods"] = "众神",
 
     ["huoshen"] = "火神",
     ["#huoshen"] = "火神",
     ["huoqiu"] = "火球术",
-    [":huoqiu"] = "阶段技。<br/>出牌阶段选择一名其他角色进行判断，<br/>若为♥，则对其造成1点火焰伤害；<br/>若为♦，则令其翻面；<br/>若为黑色，自身获得一枚<b>【火种】</b>标记。",
+    [":huoqiu"] = "出牌阶段限一次。<br/>出牌阶段选择一名其他角色进行判断，<br/>若为♥，则对其造成1点火焰伤害；<br/>若为♦，则令其翻面；<br/>若为黑色，自身获得一枚<b>【火种】</b>标记。",
     ["huozhong"] = "火种",
     [":huozhong"] = "觉醒技。<br/>回合开始时，如果你有至少4枚<b>【火种】</b>标记，获得技能<b>【天火】</b>。",
     ["@huozhong"] = "火种",
     ["yanbao"] = "炎爆",
-    [":yanbao"] = "阶段技。<br/>出牌阶段可以消耗4枚<b>【火种】</b>标记，选择一名其他角色进行判断，<br/>若为红色，则对其造成3次1点火焰伤害；<br/>若为黑色，自身获得一枚<b>【火种】</b>标记。",
+    [":yanbao"] = "阶段技。<br/>出牌阶段可以消耗2枚<b>【火种】</b>标记，选择一名其他角色进行判断，<br/>若为红色，则对其造成3次1点火焰伤害；<br/>若为黑色，自身获得一枚<b>【火种】</b>标记。",
     ["zhire"] = "炙热",
-    [":zhire"] = "锁定技。<br/>每当你使用火杀造成4次伤害，你的火焰伤害+1。",
+    [":zhire"] = "锁定技。<br/>每当你使用火杀累计造成2次伤害，你的火焰伤害永久+1。",
     ["@zhire"] = "炙热",
     ["#ZhireDamage"] = "【%arg】效果被触发，造成火焰伤害 +%arg2 点",
 
