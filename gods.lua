@@ -12,45 +12,32 @@ function sendWakeLog(player, name)
     player:getRoom():sendLog(log)
 end
 
+huozhong = sgs.CreateTriggerSkill({
+    name = 'huozhong',
+    frequency = sgs.Skill_Compulsory,
+    events = { sgs.EventPhaseStart },
+    on_trigger = function(self, _, player)
+        local can_trigger = player:isAlive()
+                and player:hasSkill(self:objectName())
+                and player:getPhase() == sgs.Player_Start
+        if not can_trigger then
+            return
+        end
+        player:gainMark('@huozhong', 3)
+    end
+})
 huoqiuCard = sgs.CreateSkillCard({
     name = 'huoqiuCard',
     on_effect = function(self, effect)
         local from = effect.from
         local to = effect.to
         local room = to:getRoom()
-        local judge = CreateJudge({
-            pattern = ".|red",
-            reason = self:objectName(),
-            who = to,
-        })
-        room:judge(judge)
-        if judge:isGood() then
-            from:gainMark('@huozhong')
-        elseif judge.card:getSuit() == sgs.Card_Heart then
-            local damage = CreateDamage({
-                damage = 1,
-                from = from,
-                to = to,
-                nature = sgs.DamageStruct_Fire,
-            })
-            room:damage(damage)
-        elseif judge.card:getSuit() == sgs.Card_Diamond then
-            to:turnOver()
-        end
-    end,
-})
-yanbaoCard = sgs.CreateSkillCard({
-    name = 'yanbaoCard',
-    on_effect = function(self, effect)
-        local from = effect.from
-        local to = effect.to
-        local room = to:getRoom()
-        local judge = CreateJudge({
-            pattern = ".|red",
-            reason = self:objectName(),
-            who = to,
-        })
         from:loseMark('@huozhong', 2)
+        local judge = CreateJudge({
+            pattern = ".|red",
+            reason = self:objectName(),
+            who = to,
+        })
         room:judge(judge)
         if judge:isGood() then
             from:gainMark('@huozhong')
@@ -61,42 +48,28 @@ yanbaoCard = sgs.CreateSkillCard({
                 to = to,
                 nature = sgs.DamageStruct_Fire,
             })
-            -- 造成 3 次 1 点火焰伤害
-            room:damage(damage)
-            room:damage(damage)
-            room:damage(damage)
+            local count = math.floor(from:getMark('@huoqiu') / 5) + 1
+            if count > 1 then
+                local log = sgs.LogMessage()
+                log.type = '#HuoQiuDamage'
+                log.arg = huozhong:objectName()
+                log.arg2 = ("%d"):format(count - 1)
+                room:sendLog(log)
+            end
+            for i = 1, count do
+                room:damage(damage)
+            end
+        end
+        if from:hasSkill(huozhong:objectName()) then
+            from:gainMark('@huoqiu')
         end
     end,
 })
 huoqiu = CreateViewAsSkill({
     name = 'huoqiu',
     card = huoqiuCard,
-})
-yanbao = CreateViewAsSkill({
-    name = 'yanbao',
-    card = yanbaoCard,
     markName = '@huozhong',
     mark = 2,
-})
-huozhong = sgs.CreateTriggerSkill({
-    name = 'huozhong',
-    frequency = sgs.Skill_Wake,
-    events = { sgs.EventPhaseStart },
-    on_trigger = function(self, _, player)
-        local can_trigger = player:isAlive()
-                and player:hasSkill(self:objectName())
-                and player:getPhase() == sgs.Player_Start
-                and player:getMark("huozhong") == 0
-                and player:getMark("@huozhong") >= 4
-        if not can_trigger then
-            return
-        end
-        sendWakeLog(player, self:objectName())
-        local room = player:getRoom()
-        room:setPlayerMark(player, 'huozhong', 1)
-        room:changeMaxHpForAwakenSkill(player)
-        room:acquireSkill(player, 'yanbao')
-    end
 })
 zhire = sgs.CreateTriggerSkill({
     name = "zhire",
@@ -126,7 +99,7 @@ zhire = sgs.CreateTriggerSkill({
         elseif event == sgs.Damage then
             if damage.card and damage.card:isKindOf("FireSlash") then
                 local count = player:getMark('#zhire') + 1
-                if count == 2 then
+                if count == 1 then
                     room:setPlayerMark(player, '#zhire', 0)
                     from:gainMark("@zhire")
                     room:broadcastSkillInvoke(self:objectName())
@@ -137,6 +110,7 @@ zhire = sgs.CreateTriggerSkill({
         end
     end,
 })
+
 konghuo = sgs.CreateFilterSkill({
     name = 'konghuo',
     view_filter = function(_, to_select)
@@ -251,17 +225,16 @@ qianchuibailian = sgs.CreateTriggerSkill({
         end
     end,
 })
-huoShen:addSkill(huoqiu)
+
 huoShen:addSkill(huozhong)
+huoShen:addSkill(huoqiu)
 huoShen:addSkill(zhire)
+
 huoZi:addSkill(konghuo)
 huoZi:addSkill(huodun)
 huoZi:addSkill(qianchuibailian)
 
 local skills = sgs.SkillList()
-if not sgs.Sanguosha:getSkill("yanbao") then
-    skills:append(yanbao)
-end
 if not sgs.Sanguosha:getSkill("shengdun") then
     skills:append(shengdun)
 end
@@ -272,30 +245,39 @@ sgs.LoadTranslationTable({
 
     ["huoshen"] = "火神",
     ["#huoshen"] = "火神",
-    ["huoqiu"] = "火球术",
-    [":huoqiu"] = "出牌阶段限一次。<br/>出牌阶段选择一名其他角色进行判定，<br/>若为♥，则对其造成1点火焰伤害；<br/>若为♦，则令其翻面；<br/>若为黑色，自身获得一枚<b>【火种】</b>标记。",
+
     ["huozhong"] = "火种",
-    [":huozhong"] = "觉醒技。<br/>回合开始时，如果你有至少4枚<b>【火种】</b>标记，你失去1点体力上限，然后获得技能<b>【炎爆】</b>。",
+    [":huozhong"] = "锁定技。<br/>回合开始时，获得3枚<b>【火种】</b>标记。<br/>每使用5次【火球术】，【火球术】造成伤害的次数永久+1",
     ["@huozhong"] = "火种",
-    ["yanbao"] = "炎爆",
-    [":yanbao"] = "阶段技。<br/>出牌阶段可以消耗2枚<b>【火种】</b>标记，选择一名其他角色进行判定，<br/>若为红色，则对其造成3次1点火焰伤害；<br/>若为黑色，自身获得一枚<b>【火种】</b>标记。",
+
+    ["huoqiu"] = "火球术",
+    [":huoqiu"] = "阶段技。<br/>出牌阶段可以消耗2枚<b>【火种】</b>标记，选择一名其他角色进行判定，<br/>若为红色，则对其造成1次1点火焰伤害；<br/>若为黑色，则获得一枚<b>【火种】</b>标记。",
+    ["@huoqiu"] = "火球",
+    ["#HuoQiuDamage"] = "【%arg】效果被触发，造成火焰伤害 +%arg2 次",
+
     ["zhire"] = "炙热",
-    [":zhire"] = "锁定技。<br/>每当你使用火杀累计造成2次伤害，你的火焰伤害永久+1。",
+    [":zhire"] = "锁定技。<br/>每当你使用火杀造成1次伤害，你的火焰伤害永久+1。",
     ["@zhire"] = "炙热",
     ["#ZhireDamage"] = "【%arg】效果被触发，造成火焰伤害 +%arg2 点",
 
+
     ["huozi"] = "火之子",
     ["#huozi"] = "火神之子",
+
     ["konghuo"] = "控火",
     [":konghuo"] = "锁定技。<br/>你的【杀】视为红色【火杀】（♠视为♥、♣视为♦）。",
+
     ["huodun"] = "火盾",
     [":huodun"] = "锁定技。<br/>每个回合受到的火焰伤害最多为1点。",
     ["@huodun"] = "火盾",
+
     ["shengdun"] = "圣盾",
     [":shengdun"] = "锁定技。<br/>每个回合受到的伤害最多为2点。",
     ["@shengdun"] = "圣盾",
+
     ["#DunTrigger"] = "%from 的 【%arg】被触发，本次受到伤害为 %arg2 点",
     ["#DunAvoid"] = "%from 的 【%arg】被触发，免疫本次伤害",
+
     ["qianchuibailian"] = "千锤百炼",
     [":qianchuibailian"] = "觉醒技。<br/>在一个回合内，累计受到不少于3点伤害后，你失去1点体力上限，然后获得技能<b>【圣盾】</b>",
 
