@@ -23,7 +23,8 @@ huozhong = sgs.CreateTriggerSkill({
         if not can_trigger then
             return
         end
-        player:gainMark('@huozhong', 3)
+        local count = 3 + math.floor(player:getMark('@huoqiu') / 5)
+        player:gainMark('@huozhong', count)
     end
 })
 huoqiuCard = sgs.CreateSkillCard({
@@ -39,9 +40,7 @@ huoqiuCard = sgs.CreateSkillCard({
             who = to,
         })
         room:judge(judge)
-        if judge:isGood() then
-            from:gainMark('@huozhong')
-        else
+        if judge:isBad() then
             local damage = CreateDamage({
                 damage = 1,
                 from = from,
@@ -107,6 +106,22 @@ zhire = sgs.CreateTriggerSkill({
                     room:setPlayerMark(player, '#zhire', count)
                 end
             end
+        end
+    end,
+})
+buzheng = sgs.CreateTriggerSkill({
+    name = 'buzheng',
+    frequency = sgs.Skill_Wake,
+    events = { sgs.TurnedOver },
+    on_trigger = function(self, event, player, data)
+        if player:isAlive()
+                and player:hasSkill(self:objectName())
+                and player:getMark("buzheng") == 0 then
+            sendWakeLog(player, self:objectName())
+            local room = player:getRoom()
+            room:setPlayerMark(player, 'buzheng', 1)
+            room:changeMaxHpForAwakenSkill(player)
+            room:acquireSkill(player, 'zhenggong')
         end
     end,
 })
@@ -229,6 +244,7 @@ qianchuibailian = sgs.CreateTriggerSkill({
 huoShen:addSkill(huozhong)
 huoShen:addSkill(huoqiu)
 huoShen:addSkill(zhire)
+huoShen:addSkill(buzheng)
 
 huoZi:addSkill(konghuo)
 huoZi:addSkill(huodun)
@@ -247,11 +263,11 @@ sgs.LoadTranslationTable({
     ["#huoshen"] = "火神",
 
     ["huozhong"] = "火种",
-    [":huozhong"] = "锁定技。<br/>回合开始时，获得3枚<b>【火种】</b>标记。<br/>每使用5次【火球术】，【火球术】造成伤害的次数永久+1",
+    [":huozhong"] = "锁定技。<br/>回合开始时，获得3枚<b>【火种】</b>标记。<br/>每使用5次【火球术】，回合开始时获得<b>【火种】</b>标记+1，【火球术】造成伤害的次数永久+1",
     ["@huozhong"] = "火种",
 
     ["huoqiu"] = "火球术",
-    [":huoqiu"] = "阶段技。<br/>出牌阶段可以消耗2枚<b>【火种】</b>标记，选择一名其他角色进行判定，<br/>若为红色，则对其造成1次1点火焰伤害；<br/>若为黑色，则获得一枚<b>【火种】</b>标记。",
+    [":huoqiu"] = "阶段技。<br/>出牌阶段可以消耗2枚<b>【火种】</b>标记，选择一名其他角色进行判定，若为红色，则对其造成1次1点火焰伤害。",
     ["@huoqiu"] = "火球",
     ["#HuoQiuDamage"] = "【%arg】效果被触发，造成火焰伤害 +%arg2 次",
 
@@ -260,6 +276,8 @@ sgs.LoadTranslationTable({
     ["@zhire"] = "炙热",
     ["#ZhireDamage"] = "【%arg】效果被触发，造成火焰伤害 +%arg2 点",
 
+    ["buzheng"] = "不争",
+    [":buzheng"] = "觉醒技。<br/>你的武将牌翻面后，你失去1点体力上限，然后获得技能<b>【争功】</b>",
 
     ["huozi"] = "火之子",
     ["#huozi"] = "火神之子",
