@@ -1,8 +1,9 @@
 module("extensions.gods", package.seeall)
 extension = sgs.Package("gods")
 
-huoShen = sgs.General(extension, "huoshen", "god", 4, false)
-huoZi = sgs.General(extension, "huozi", "god", 4)
+huoshen = sgs.General(extension, "huoshen", "god", 4, false)
+huozi = sgs.General(extension, "huozi", "god", 4)
+fuzhusunquan = sgs.General(extension, "fuzhusunquan", "wu", 4)
 
 function sendWakeLog(player, name)
     local log = sgs.LogMessage()
@@ -240,15 +241,37 @@ qianchuibailian = sgs.CreateTriggerSkill({
         end
     end,
 })
+fuzhuzhihengCard = sgs.CreateSkillCard({
+    name = 'fuzhuzhihengCard',
+    filter = function(self, targets, to_select, player)
+        return #targets < 1 and (to_select:getHandcardNum() ~= 0 or player:getHandcardNum() ~= 0)
+    end,
+    on_effect = function(self, effect)
+        local from = effect.from
+        local to = effect.to
+        local n = from:getHandcardNum()
+        if to:getHandcardNum() > 0 then
+            to:throwAllHandCards()
+        end
+        if n > 0 then
+            to:drawCards(n, fuzhuzhiheng:objectName())
+        end
+    end,
+})
+fuzhuzhiheng = CreateViewAsSkill({
+    name = 'fuzhuzhiheng',
+    card = fuzhuzhihengCard,
+    useTimes = 2,
+})
+huoshen:addSkill(huozhong)
+huoshen:addSkill(huoqiu)
+huoshen:addSkill(zhire)
+-- huoShen:addSkill(buzheng)
+fuzhusunquan:addSkill(fuzhuzhiheng)
 
-huoShen:addSkill(huozhong)
-huoShen:addSkill(huoqiu)
-huoShen:addSkill(zhire)
-huoShen:addSkill(buzheng)
-
-huoZi:addSkill(konghuo)
-huoZi:addSkill(huodun)
-huoZi:addSkill(qianchuibailian)
+huozi:addSkill(konghuo)
+huozi:addSkill(huodun)
+huozi:addSkill(qianchuibailian)
 
 local skills = sgs.SkillList()
 if not sgs.Sanguosha:getSkill("shengdun") then
@@ -300,4 +323,10 @@ sgs.LoadTranslationTable({
     [":qianchuibailian"] = "觉醒技。<br/>在一个回合内，累计受到不少于3点伤害后，你失去1点体力上限，然后获得技能<b>【圣盾】</b>",
 
     ["#Wake"] = "%from 的 【%arg】觉醒！",
+
+    ["fuzhusunquan"] = "孙权",
+    ["#fuzhusunquan"] = "孙权",
+
+    ["fuzhuzhiheng"] = "制衡",
+    [":fuzhuzhiheng"] = "<b>出牌阶段限两次，</b><br/>选择一名角色，令其弃置所有手牌，然后摸X张牌。X为你当前手牌数。",
 })
