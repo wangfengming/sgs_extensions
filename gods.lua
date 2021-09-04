@@ -3,8 +3,8 @@ extension = sgs.Package("gods")
 
 huoshen = sgs.General(extension, "huoshen", "god", 4, false)
 huozi = sgs.General(extension, "huozi", "god", 4)
-sunquancard = sgs.General(extension, "sunquancard$", "wu", 4)
-sunquanhp = sgs.General(extension, "sunquanhp$", "wu", 4)
+sunquan_sc = sgs.General(extension, "sunquan_sc$", "wu", 4)
+sunquan_sh = sgs.General(extension, "sunquan_sh$", "wu", 4)
 
 function sendWakeLog(player, name)
     local log = sgs.LogMessage()
@@ -249,8 +249,8 @@ qianchuibailian = sgs.CreateTriggerSkill({
         end
     end,
 })
-zhihengcardCard = sgs.CreateSkillCard({
-    name = 'zhihengcardCard',
+zhiheng_scCard = sgs.CreateSkillCard({
+    name = 'zhiheng_scCard',
     filter = function(self, targets, to_select, player)
         return #targets < 1 and (to_select:getHandcardNum() ~= 0 or player:getHandcardNum() ~= 0)
     end,
@@ -262,12 +262,12 @@ zhihengcardCard = sgs.CreateSkillCard({
             to:throwAllHandCards()
         end
         if n > 0 then
-            to:drawCards(n, zhihengcard:objectName())
+            to:drawCards(n, zhiheng_sc:objectName())
         end
     end,
 })
-zhihenghpCard = sgs.CreateSkillCard({
-    name = 'zhihenghpCard',
+zhiheng_shCard = sgs.CreateSkillCard({
+    name = 'zhiheng_shCard',
     filter = function(self, targets, to_select, player)
         return #targets < 1 and to_select:getHp() ~= player:getHp()
     end,
@@ -289,25 +289,24 @@ zhihenghpCard = sgs.CreateSkillCard({
         end
     end,
 })
-zhihengcard = CreateViewAsSkill({
-    name = 'zhihengcard',
-    card = zhihengcardCard,
+zhiheng_sc = CreateViewAsSkill({
+    name = 'zhiheng_sc',
+    card = zhiheng_scCard,
     useTimes = 2,
 })
-zhihenghp = CreateViewAsSkill({
-    name = 'zhihenghp',
-    card = zhihenghpCard,
+zhiheng_sh = CreateViewAsSkill({
+    name = 'zhiheng_sh',
+    card = zhiheng_shCard,
     useTimes = 2,
 })
 
 huoshen:addSkill(huozhong)
 huoshen:addSkill(huoqiu)
 huoshen:addSkill(zhire)
--- huoShen:addSkill(buzheng)
-sunquancard:addSkill(zhihengcard)
-sunquancard:addSkill('jiuyuan')
-sunquanhp:addSkill(zhihenghp)
-sunquanhp:addSkill('jiuyuan')
+sunquan_sc:addSkill(zhiheng_sc)
+sunquan_sc:addSkill('jiuyuan')
+sunquan_sh:addSkill(zhiheng_sh)
+sunquan_sh:addSkill('jiuyuan')
 
 huozi:addSkill(konghuo)
 huozi:addSkill(huodun)
@@ -365,21 +364,21 @@ sgs.LoadTranslationTable({
     ["#Wake"] = "%from 的 【%arg】觉醒！",
     ["#Log"] = ">>> [DEBUG] %arg",
 
-    ["sunquancard"] = "孙权",
-    ["#sunquancard"] = "年轻的贤哲",
+    ["sunquan_sc"] = "孙权",
+    ["#sunquan_sc"] = "年轻的贤哲",
 
-    ["zhihengcard"] = "制衡",
-    [":zhihengcard"] = "<b>出牌阶段限两次，</b><br/>选择一名角色，令其弃置所有手牌，然后摸X张牌。X为你当前手牌数。",
-    ["$zhihengcard1"] = "容我三思。",
-    ["$zhihengcard2"] = "且慢。",
-    ["~sunquancard"] = "父亲，大哥，仲谋愧矣……",
+    ["zhiheng_sc"] = "制衡",
+    [":zhiheng_sc"] = "<b>出牌阶段限两次，</b><br/>选择一名角色，令其弃置所有手牌，然后摸X张牌。X为你当前手牌数。",
+    ["$zhiheng_sc1"] = "容我三思。",
+    ["$zhiheng_sc2"] = "且慢。",
+    ["~sunquan_sc"] = "父亲，大哥，仲谋愧矣……",
 
-    ["sunquanhp"] = "孙权",
-    ["#sunquanhp"] = "年轻的贤哲",
+    ["sunquan_sh"] = "孙权",
+    ["#sunquan_sh"] = "年轻的贤哲",
 
-    ["zhihenghp"] = "制衡",
-    [":zhihenghp"] = "<b>出牌阶段限两次，</b><br/>选择一名其他角色，令其体力恢复或流失至X（若体力上限少于X，需要恢复体力上限至X）。X为你当前体力值。",
-    ["$zhihenghp1"] = "容我三思。",
-    ["$zhihenghp2"] = "且慢。",
-    ["~sunquanhp"] = "父亲，大哥，仲谋愧矣……",
+    ["zhiheng_sh"] = "制衡",
+    [":zhiheng_sh"] = "<b>出牌阶段限两次，</b><br/>选择一名其他角色，令其体力恢复或流失至X（若体力上限少于X，需要恢复体力上限至X）。X为你当前体力值。",
+    ["$zhiheng_sh1"] = "容我三思。",
+    ["$zhiheng_sh2"] = "且慢。",
+    ["~sunquan_sh"] = "父亲，大哥，仲谋愧矣……",
 })
