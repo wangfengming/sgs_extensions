@@ -5,6 +5,7 @@ huoshen = sgs.General(extension, "huoshen", "god", 4, false)
 huozi = sgs.General(extension, "huozi", "god", 4)
 sunquan_sc = sgs.General(extension, "sunquan_sc$", "wu", 4)
 sunquan_sh = sgs.General(extension, "sunquan_sh$", "wu", 4)
+ganning_s = sgs.General(extension, "ganning_s", "wu", 4)
 
 function sendWakeLog(player, name)
     local log = sgs.LogMessage()
@@ -299,6 +300,46 @@ zhiheng_sh = CreateViewAsSkill({
     card = zhiheng_shCard,
     useTimes = 2,
 })
+qixi_s = sgs.CreateTriggerSkill({
+    name = 'qixi_s',
+    frequency = sgs.Compulsory,
+    events = { sgs.CardsMoveOneTime },
+    on_trigger = function(self, event, player, data)
+        local room = player:getRoom()
+        local move = data:toMoveOneTime()
+        if not move.from or move.from:objectName() ~= player:objectName() then
+            return
+        end
+        if move.to
+                and move.to:objectName() == player:objectName()
+                and move.to_place == sgs.Player_PlaceEquip then
+            return
+        end
+        for i = 0, move.card_ids:length() - 1 do
+            local card_id = move.card_ids:at(i)
+            local from_place = move.from_places:at(i)
+            local card = sgs.Sanguosha:getCard(card_id)
+            if from_place == sgs.Player_PlaceHand and card:isBlack() then
+                local targets = sgs.SPlayerList()
+                for _, p in sgs.qlist(room:getOtherPlayers(player)) do
+                    if p:getCardCount(true, true) > 0 then
+                        targets:append(p)
+                    end
+                end
+                local target = room:askForPlayerChosen(player, targets, self:objectName(), '@dummy-dismantlement', true)
+                if target then
+                    local dismantlement = sgs.Sanguosha:cloneCard("dismantlement", card:getSuit(), card:getNumber())
+                    dismantlement:setSkillName(self:objectName())
+                    local use = sgs.CardUseStruct()
+                    use.from = player
+                    use.to:append(target)
+                    use.card = dismantlement
+                    room:useCard(use)
+                end
+            end
+        end
+    end
+})
 
 huoshen:addSkill(huozhong)
 huoshen:addSkill(huoqiu)
@@ -311,6 +352,7 @@ sunquan_sh:addSkill('jiuyuan')
 huozi:addSkill(konghuo)
 huozi:addSkill(huodun)
 huozi:addSkill(qianchuibailian)
+ganning_s:addSkill(qixi_s)
 
 local skills = sgs.SkillList()
 if not sgs.Sanguosha:getSkill("shengdun") then
@@ -321,6 +363,7 @@ sgs.Sanguosha:addSkills(skills)
 sgs.LoadTranslationTable({
     ["gods"] = "众神",
 
+    -- 火神
     ["huoshen"] = "火神",
     ["#huoshen"] = "火神",
 
@@ -341,6 +384,7 @@ sgs.LoadTranslationTable({
     ["buzheng"] = "不争",
     [":buzheng"] = "觉醒技。<br/>你的武将牌翻面后，你失去1点体力上限，然后获得技能<b>【争功】</b>",
 
+    -- 火之子
     ["huozi"] = "火之子",
     ["#huozi"] = "火神之子",
 
@@ -364,6 +408,7 @@ sgs.LoadTranslationTable({
     ["#Wake"] = "%from 的 【%arg】觉醒！",
     ["#Log"] = ">>> [DEBUG] %arg",
 
+    -- 孙权
     ["sunquan_sc"] = "孙权",
     ["#sunquan_sc"] = "年轻的贤哲",
 
@@ -373,6 +418,7 @@ sgs.LoadTranslationTable({
     ["$zhiheng_sc2"] = "且慢。",
     ["~sunquan_sc"] = "父亲，大哥，仲谋愧矣……",
 
+    -- 孙权
     ["sunquan_sh"] = "孙权",
     ["#sunquan_sh"] = "年轻的贤哲",
 
@@ -381,4 +427,15 @@ sgs.LoadTranslationTable({
     ["$zhiheng_sh1"] = "容我三思。",
     ["$zhiheng_sh2"] = "且慢。",
     ["~sunquan_sh"] = "父亲，大哥，仲谋愧矣……",
+
+    -- 甘宁
+    ["#ganning_s"] = "锦帆游侠",
+    ["ganning_s"] = "甘宁",
+    ["qixi_s"] = "奇袭",
+    [":qixi_s"] = "锁定技。<br/>每当你失去一张黑色手牌后，你可以视为使用一张【过河拆桥】。",
+    ["@dummy-dismantlement"] = "请选择你使用【过河拆桥】的目标角色",
+
+    ["$qixi_s1"] = "你用不了这么多了！",
+    ["$qixi_s2"] = "弟兄们，准备动手！",
+    ["~ganning_s"] = "别管我……继续杀……",
 })
