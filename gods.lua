@@ -119,22 +119,6 @@ zhire = sgs.CreateTriggerSkill({
         end
     end,
 })
-buzheng = sgs.CreateTriggerSkill({
-    name = 'buzheng',
-    frequency = sgs.Skill_Wake,
-    events = { sgs.TurnedOver },
-    on_trigger = function(self, event, player, data)
-        if player:isAlive()
-                and player:hasSkill(self:objectName())
-                and player:getMark("buzheng") == 0 then
-            sendWakeLog(player, self:objectName())
-            local room = player:getRoom()
-            room:setPlayerMark(player, 'buzheng', 1)
-            room:changeMaxHpForAwakenSkill(player)
-            room:acquireSkill(player, 'zhenggong')
-        end
-    end,
-})
 
 konghuo = sgs.CreateFilterSkill({
     name = 'konghuo',
@@ -352,6 +336,7 @@ sunquan_sh:addSkill('jiuyuan')
 huozi:addSkill(konghuo)
 huozi:addSkill(huodun)
 huozi:addSkill(qianchuibailian)
+huozi:addRelateSkill('shengdun')
 ganning_s:addSkill(qixi_s)
 
 local skills = sgs.SkillList()
@@ -380,9 +365,6 @@ sgs.LoadTranslationTable({
     [":zhire"] = "锁定技。<br/>每当你使用火杀造成1次伤害，你的火焰伤害永久+1。",
     ["@zhire"] = "炙热",
     ["#ZhireDamage"] = "【%arg】效果被触发，造成火焰伤害 +%arg2 点",
-
-    ["buzheng"] = "不争",
-    [":buzheng"] = "觉醒技。<br/>你的武将牌翻面后，你失去1点体力上限，然后获得技能<b>【争功】</b>",
 
     -- 火之子
     ["huozi"] = "火之子",
