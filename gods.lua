@@ -313,7 +313,7 @@ qixi_s = sgs.CreateTriggerSkill({
                 end
                 local target = room:askForPlayerChosen(player, targets, self:objectName(), '@dummy-dismantlement', true)
                 if target then
-                    local dismantlement = sgs.Sanguosha:cloneCard('dismantlement', card:getSuit(), card:getNumber())
+                    local dismantlement = sgs.Sanguosha:cloneCard('dismantlement', sgs.Card_NoSuit, 0)
                     dismantlement:setSkillName(self:objectName())
                     local use = sgs.CardUseStruct()
                     use.from = player
