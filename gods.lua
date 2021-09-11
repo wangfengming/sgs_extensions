@@ -337,6 +337,8 @@ longdan_s = sgs.CreateOneCardViewAsSkill({
                     or card:isKindOf('Analeptic')
                     or card:isKindOf('SavageAssault')
                     or card:isKindOf('ArcheryAttack')
+                    or card:isKindOf('Snatch')
+                    or card:isKindOf('Dismantlement')
         elseif use_reason == sgs.CardUseStruct_CARD_USE_REASON_RESPONSE
                 or use_reason == sgs.CardUseStruct_CARD_USE_REASON_RESPONSE_USE then
             local pattern = sgs.Sanguosha:getCurrentCardUsePattern()
@@ -352,6 +354,10 @@ longdan_s = sgs.CreateOneCardViewAsSkill({
                 return card:isKindOf('ArcheryAttack')
             elseif pattern == 'archery_attack' then
                 return card:isKindOf('SavageAssault')
+            elseif pattern == 'snatch' then
+                return card:isKindOf('Dismantlement')
+            elseif pattern == 'dismantlement' then
+                return card:isKindOf('Snatch')
             end
         end
         return false
@@ -366,6 +372,8 @@ longdan_s = sgs.CreateOneCardViewAsSkill({
                 or pattern == 'analeptic'
                 or pattern == 'savage_assault'
                 or pattern == 'archery_attack'
+                or pattern == 'snatch'
+                or pattern == 'dismantlement'
     end,
     view_as = function(self, card)
         local card_name
@@ -381,6 +389,10 @@ longdan_s = sgs.CreateOneCardViewAsSkill({
             card_name = 'archery_attack'
         elseif card:isKindOf('ArcheryAttack') then
             card_name = 'savage_assault'
+        elseif card:isKindOf('Snatch') then
+            card_name = 'dismantlement'
+        elseif card:isKindOf('Dismantlement') then
+            card_name = 'snatch'
         else
             return nil
         end
@@ -493,7 +505,7 @@ sgs.LoadTranslationTable({
     ['zhaoyun_s'] = '赵云',
 
     ['longdan_s'] = '龙胆',
-    [':longdan_s'] = '你可以将一张【杀】/【闪】、【酒】/【桃】、【南蛮入侵】/【万箭齐发】互相视为使用或打出。',
+    [':longdan_s'] = '你可以将一张【杀】/【闪】、【酒】/【桃】、【南蛮入侵】/【万箭齐发】、【过河拆桥】/【顺手牵羊】互相视为使用或打出。',
     ['$longdan_s1'] = '龙威虎胆，斩敌破阵！',
     ['$longdan_s2'] = '进退自如，游刃有余！',
     ['$longdan_s3'] = '能进能退，乃真正法器！',
