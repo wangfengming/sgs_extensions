@@ -498,6 +498,8 @@ sgs.LoadTranslationTable({
     ['@dummy-dismantlement'] = '请选择你使用【过河拆桥】的目标角色',
     ['$qixi_s1'] = '你用不了这么多了！',
     ['$qixi_s2'] = '弟兄们，准备动手！',
+    ["$qixi_s3"] = "接招吧！",
+    ["$qixi_s4"] = "你的牌太多了！",
     ['~ganning_s'] = '别管我……继续杀……',
 
     -- 赵云
