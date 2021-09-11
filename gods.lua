@@ -1,11 +1,12 @@
-module("extensions.gods", package.seeall)
-extension = sgs.Package("gods")
+module('extensions.gods', package.seeall)
+extension = sgs.Package('gods')
 
-huoshen = sgs.General(extension, "huoshen", "god", 4, false)
-huozi = sgs.General(extension, "huozi", "god", 4)
-sunquan_sc = sgs.General(extension, "sunquan_sc$", "wu", 4)
-sunquan_sh = sgs.General(extension, "sunquan_sh$", "wu", 4)
-ganning_s = sgs.General(extension, "ganning_s", "wu", 4)
+huoshen = sgs.General(extension, 'huoshen', 'god', 4, false)
+huozi = sgs.General(extension, 'huozi', 'god', 4)
+sunquan_sc = sgs.General(extension, 'sunquan_sc$', 'wu', 4)
+sunquan_sh = sgs.General(extension, 'sunquan_sh$', 'wu', 4)
+ganning_s = sgs.General(extension, 'ganning_s', 'wu', 4)
+zhaoyun_s = sgs.General(extension, 'zhaoyun_s', 'shu', 4)
 
 function sendWakeLog(player, name)
     local log = sgs.LogMessage()
@@ -45,7 +46,7 @@ huoqiuCard = sgs.CreateSkillCard({
         local room = to:getRoom()
         from:loseMark('@huozhong', 2)
         local judge = CreateJudge({
-            pattern = ".|red",
+            pattern = '.|red',
             reason = self:objectName(),
             who = to,
         })
@@ -62,7 +63,7 @@ huoqiuCard = sgs.CreateSkillCard({
                 local log = sgs.LogMessage()
                 log.type = '#HuoQiuDamage'
                 log.arg = huozhong:objectName()
-                log.arg2 = ("%d"):format(count - 1)
+                log.arg2 = ('%d'):format(count - 1)
                 room:sendLog(log)
             end
             for i = 1, count do
@@ -81,7 +82,7 @@ huoqiu = CreateViewAsSkill({
     mark = 2,
 })
 zhire = sgs.CreateTriggerSkill({
-    name = "zhire",
+    name = 'zhire',
     frequency = sgs.Skill_Compulsory,
     events = { sgs.DamageCaused, sgs.Damage },
     on_trigger = function(self, event, player, data)
@@ -93,7 +94,7 @@ zhire = sgs.CreateTriggerSkill({
         local room = player:getRoom()
         if event == sgs.DamageCaused then
             if damage.nature == sgs.DamageStruct_Fire then
-                local count = from:getMark("@zhire")
+                local count = from:getMark('@zhire')
                 if count > 0 then
                     damage.damage = damage.damage + count
                     data:setValue(damage)
@@ -101,16 +102,16 @@ zhire = sgs.CreateTriggerSkill({
                     local log = sgs.LogMessage()
                     log.type = '#ZhireDamage'
                     log.arg = self:objectName()
-                    log.arg2 = ("%d"):format(count)
+                    log.arg2 = ('%d'):format(count)
                     room:sendLog(log)
                 end
             end
         elseif event == sgs.Damage then
-            if damage.card and damage.card:isKindOf("FireSlash") then
+            if damage.card and damage.card:isKindOf('FireSlash') then
                 local count = player:getMark('#zhire') + 1
                 if count == 1 then
                     room:setPlayerMark(player, '#zhire', 0)
-                    from:gainMark("@zhire")
+                    from:gainMark('@zhire')
                     room:broadcastSkillInvoke(self:objectName())
                 else
                     room:setPlayerMark(player, '#zhire', count)
@@ -123,7 +124,7 @@ zhire = sgs.CreateTriggerSkill({
 konghuo = sgs.CreateFilterSkill({
     name = 'konghuo',
     view_filter = function(_, to_select)
-        return to_select:isKindOf("Slash") and not (to_select:isKindOf("FireSlash") and to_select:isRed())
+        return to_select:isKindOf('Slash') and not (to_select:isKindOf('FireSlash') and to_select:isRed())
     end,
     view_as = function(self, card)
         local suit = card:getSuit()
@@ -132,7 +133,7 @@ konghuo = sgs.CreateFilterSkill({
         elseif suit == sgs.Card_Club then
             suit = sgs.Card_Diamond
         end
-        local fireSlash = sgs.Sanguosha:cloneCard("fire_slash", suit, card:getNumber())
+        local fireSlash = sgs.Sanguosha:cloneCard('fire_slash', suit, card:getNumber())
         fireSlash:setSkillName(self:objectName())
         local wrapped = sgs.Sanguosha:getWrappedCard(card:getId())
         wrapped:takeOver(fireSlash)
@@ -161,7 +162,7 @@ function CreateDun(spec)
                 end
                 local room = to:getRoom()
                 room:broadcastSkillInvoke(self:objectName())
-                local count = to:getMark("@" .. spec.name)
+                local count = to:getMark('@' .. spec.name)
                 local remainDamage = spec.count - count
                 if remainDamage <= 0 then
                     local log = sgs.LogMessage()
@@ -179,9 +180,9 @@ function CreateDun(spec)
                 log.type = '#DunTrigger'
                 log.from = to
                 log.arg = self:objectName()
-                log.arg2 = ("%d"):format(damage.damage)
+                log.arg2 = ('%d'):format(damage.damage)
                 room:sendLog(log)
-                to:gainMark("@" .. spec.name, damage.damage)
+                to:gainMark('@' .. spec.name, damage.damage)
             end
         end,
     })
@@ -200,7 +201,7 @@ shengdun = CreateDun({
     priority = -3,
 })
 qianchuibailian = sgs.CreateTriggerSkill({
-    name = "qianchuibailian",
+    name = 'qianchuibailian',
     frequency = sgs.Skill_Wake,
     events = { sgs.EventPhaseStart, sgs.Damaged },
     priority = -1,
@@ -209,13 +210,13 @@ qianchuibailian = sgs.CreateTriggerSkill({
             if player:isAlive()
                     and player:hasSkill(self:objectName())
                     and player:getPhase() == sgs.Player_Start
-                    and player:getMark("qianchuibailian") == 0 then
+                    and player:getMark('qianchuibailian') == 0 then
                 player:getRoom():setPlayerMark(player, '#qianchuibailian', 0)
             end
         elseif event == sgs.Damaged then
             if not player:isAlive()
                     or not player:hasSkill(self:objectName())
-                    or player:getMark("qianchuibailian") > 0 then
+                    or player:getMark('qianchuibailian') > 0 then
                 return
             end
             local room = player:getRoom()
@@ -265,7 +266,7 @@ zhiheng_shCard = sgs.CreateSkillCard({
             room:loseHp(to, to:getHp() - n)
         else
             if to:getMaxHp() < n then
-                room:setPlayerProperty(to, "maxhp", sgs.QVariant(n))
+                room:setPlayerProperty(to, 'maxhp', sgs.QVariant(n))
             end
             local recover = sgs.RecoverStruct()
             recover.recover = n - to:getHp()
@@ -312,7 +313,7 @@ qixi_s = sgs.CreateTriggerSkill({
                 end
                 local target = room:askForPlayerChosen(player, targets, self:objectName(), '@dummy-dismantlement', true)
                 if target then
-                    local dismantlement = sgs.Sanguosha:cloneCard("dismantlement", card:getSuit(), card:getNumber())
+                    local dismantlement = sgs.Sanguosha:cloneCard('dismantlement', card:getSuit(), card:getNumber())
                     dismantlement:setSkillName(self:objectName())
                     local use = sgs.CardUseStruct()
                     use.from = player
@@ -322,6 +323,71 @@ qixi_s = sgs.CreateTriggerSkill({
                 end
             end
         end
+    end
+})
+longdan_s = sgs.CreateOneCardViewAsSkill({
+    name = 'longdan_s',
+    response_or_use = true,
+    view_filter = function(self, to_select)
+        local card = to_select
+        local use_reason = sgs.Sanguosha:getCurrentCardUseReason()
+        if use_reason == sgs.CardUseStruct_CARD_USE_REASON_PLAY then
+            return card:isKindOf('Jink')
+                    or card:isKindOf('Peach')
+                    or card:isKindOf('Analeptic')
+                    or card:isKindOf('SavageAssault')
+                    or card:isKindOf('ArcheryAttack')
+        elseif use_reason == sgs.CardUseStruct_CARD_USE_REASON_RESPONSE
+                or use_reason == sgs.CardUseStruct_CARD_USE_REASON_RESPONSE_USE then
+            local pattern = sgs.Sanguosha:getCurrentCardUsePattern()
+            if pattern == 'slash' then
+                return card:isKindOf('Jink')
+            elseif pattern == 'jink' then
+                return card:isKindOf('Slash')
+            elseif pattern == 'peach' or pattern == 'peach+analeptic' then
+                return card:isKindOf('Analeptic')
+            elseif pattern == 'analeptic' then
+                return card:isKindOf('Peach')
+            elseif pattern == 'savage_assault' then
+                return card:isKindOf('ArcheryAttack')
+            elseif pattern == 'archery_attack' then
+                return card:isKindOf('SavageAssault')
+            end
+        end
+        return false
+    end,
+    enabled_at_play = function(self, player)
+        return true
+    end,
+    enabled_at_response = function(self, player, pattern)
+        return pattern == 'slash'
+                or pattern == 'jink'
+                or ((pattern == 'peach' or pattern == 'peach+analeptic') and player:getMark('Global_PreventPeach') == 0)
+                or pattern == 'analeptic'
+                or pattern == 'savage_assault'
+                or pattern == 'archery_attack'
+    end,
+    view_as = function(self, card)
+        local card_name
+        if card:isKindOf('Slash') then
+            card_name = 'jink'
+        elseif card:isKindOf('Jink') then
+            card_name = 'slash'
+        elseif card:isKindOf('Peach') then
+            card_name = 'analeptic'
+        elseif card:isKindOf('Analeptic') then
+            card_name = 'peach'
+        elseif card:isKindOf('SavageAssault') then
+            card_name = 'archery_attack'
+        elseif card:isKindOf('ArcheryAttack') then
+            card_name = 'savage_assault'
+        else
+            return nil
+        end
+        local vs_card = sgs.Sanguosha:cloneCard(card_name, card:getSuit(), card:getNumber())
+        vs_card:addSubcard(card)
+        vs_card:setSkillName(self:objectName())
+        return vs_card
     end
 })
 
@@ -338,86 +404,99 @@ huozi:addSkill(huodun)
 huozi:addSkill(qianchuibailian)
 huozi:addRelateSkill('shengdun')
 ganning_s:addSkill(qixi_s)
+zhaoyun_s:addSkill(longdan_s)
 
 local skills = sgs.SkillList()
-if not sgs.Sanguosha:getSkill("shengdun") then
+if not sgs.Sanguosha:getSkill('shengdun') then
     skills:append(shengdun)
 end
 sgs.Sanguosha:addSkills(skills)
 
 sgs.LoadTranslationTable({
-    ["gods"] = "众神",
+    ['gods'] = '众神',
 
     -- 火神
-    ["huoshen"] = "火神",
-    ["#huoshen"] = "火神",
+    ['#huoshen'] = '火神',
+    ['huoshen'] = '火神',
 
-    ["huozhong"] = "火种",
-    [":huozhong"] = "锁定技。<br/>回合开始时，获得3枚<b>【火种】</b>标记。<br/>每使用5次【火球术】，回合开始时获得<b>【火种】</b>标记+1，【火球术】造成伤害的次数永久+1",
-    ["@huozhong"] = "火种",
+    ['huozhong'] = '火种',
+    [':huozhong'] = '锁定技。<br/>回合开始时，获得3枚<b>【火种】</b>标记。<br/>每使用5次【火球术】，回合开始时获得<b>【火种】</b>标记+1，【火球术】造成伤害的次数永久+1',
+    ['@huozhong'] = '火种',
 
-    ["huoqiu"] = "火球术",
-    [":huoqiu"] = "阶段技。<br/>出牌阶段可以消耗2枚<b>【火种】</b>标记，选择一名其他角色进行判定，若为红色，则对其造成1次1点火焰伤害。",
-    ["@huoqiu"] = "火球",
-    ["#HuoQiuDamage"] = "【%arg】效果被触发，造成火焰伤害 +%arg2 次",
+    ['huoqiu'] = '火球术',
+    [':huoqiu'] = '阶段技。<br/>出牌阶段可以消耗2枚<b>【火种】</b>标记，选择一名其他角色进行判定，若为红色，则对其造成1次1点火焰伤害。',
+    ['@huoqiu'] = '火球',
+    ['#HuoQiuDamage'] = '【%arg】效果被触发，造成火焰伤害 +%arg2 次',
 
-    ["zhire"] = "炙热",
-    [":zhire"] = "锁定技。<br/>每当你使用火杀造成1次伤害，你的火焰伤害永久+1。",
-    ["@zhire"] = "炙热",
-    ["#ZhireDamage"] = "【%arg】效果被触发，造成火焰伤害 +%arg2 点",
+    ['zhire'] = '炙热',
+    [':zhire'] = '锁定技。<br/>每当你使用火杀造成1次伤害，你的火焰伤害永久+1。',
+    ['@zhire'] = '炙热',
+    ['#ZhireDamage'] = '【%arg】效果被触发，造成火焰伤害 +%arg2 点',
 
     -- 火之子
-    ["huozi"] = "火之子",
-    ["#huozi"] = "火神之子",
+    ['#huozi'] = '火神之子',
+    ['huozi'] = '火之子',
 
-    ["konghuo"] = "控火",
-    [":konghuo"] = "锁定技。<br/>你的【杀】视为红色【火杀】（♠视为♥、♣视为♦）。",
+    ['konghuo'] = '控火',
+    [':konghuo'] = '锁定技。<br/>你的【杀】视为红色【火杀】（♠视为♥、♣视为♦）。',
 
-    ["huodun"] = "火盾",
-    [":huodun"] = "锁定技。<br/>每个回合受到的火焰伤害最多为1点。",
-    ["@huodun"] = "火盾",
+    ['huodun'] = '火盾',
+    [':huodun'] = '锁定技。<br/>每个回合受到的火焰伤害最多为1点。',
+    ['@huodun'] = '火盾',
 
-    ["shengdun"] = "圣盾",
-    [":shengdun"] = "锁定技。<br/>每个回合受到的伤害最多为2点。",
-    ["@shengdun"] = "圣盾",
+    ['shengdun'] = '圣盾',
+    [':shengdun'] = '锁定技。<br/>每个回合受到的伤害最多为2点。',
+    ['@shengdun'] = '圣盾',
 
-    ["#DunTrigger"] = "%from 的 【%arg】被触发，本次受到伤害为 %arg2 点",
-    ["#DunAvoid"] = "%from 的 【%arg】被触发，免疫本次伤害",
+    ['#DunTrigger'] = '%from 的 【%arg】被触发，本次受到伤害为 %arg2 点',
+    ['#DunAvoid'] = '%from 的 【%arg】被触发，免疫本次伤害',
 
-    ["qianchuibailian"] = "千锤百炼",
-    [":qianchuibailian"] = "觉醒技。<br/>在一个回合内，累计受到不少于3点伤害后，你失去1点体力上限，然后获得技能<b>【圣盾】</b>",
+    ['qianchuibailian'] = '千锤百炼',
+    [':qianchuibailian'] = '觉醒技。<br/>在一个回合内，累计受到不少于3点伤害后，你失去1点体力上限，然后获得技能<b>【圣盾】</b>',
 
-    ["#Wake"] = "%from 的 【%arg】觉醒！",
-    ["#Log"] = ">>> [DEBUG] %arg",
-
-    -- 孙权
-    ["sunquan_sc"] = "孙权",
-    ["#sunquan_sc"] = "年轻的贤哲",
-
-    ["zhiheng_sc"] = "制衡",
-    [":zhiheng_sc"] = "<b>出牌阶段限两次，</b><br/>选择一名角色，令其弃置所有手牌，然后摸X张牌。X为你当前手牌数。",
-    ["$zhiheng_sc1"] = "容我三思。",
-    ["$zhiheng_sc2"] = "且慢。",
-    ["~sunquan_sc"] = "父亲，大哥，仲谋愧矣……",
+    ['#Wake'] = '%from 的 【%arg】觉醒！',
+    ['#Log'] = '>>> [DEBUG] %arg',
 
     -- 孙权
-    ["sunquan_sh"] = "孙权",
-    ["#sunquan_sh"] = "年轻的贤哲",
+    ['#sunquan_sc'] = '年轻的贤哲',
+    ['sunquan_sc'] = '孙权',
 
-    ["zhiheng_sh"] = "制衡",
-    [":zhiheng_sh"] = "<b>出牌阶段限两次，</b><br/>选择一名其他角色，令其体力恢复或流失至X（若体力上限少于X，需要恢复体力上限至X）。X为你当前体力值。",
-    ["$zhiheng_sh1"] = "容我三思。",
-    ["$zhiheng_sh2"] = "且慢。",
-    ["~sunquan_sh"] = "父亲，大哥，仲谋愧矣……",
+    ['zhiheng_sc'] = '制衡',
+    [':zhiheng_sc'] = '<b>出牌阶段限两次，</b><br/>选择一名角色，令其弃置所有手牌，然后摸X张牌。X为你当前手牌数。',
+    ['$zhiheng_sc1'] = '容我三思。',
+    ['$zhiheng_sc2'] = '且慢。',
+    ['~sunquan_sc'] = '父亲，大哥，仲谋愧矣……',
+
+    -- 孙权
+    ['sunquan_sh'] = '孙权',
+    ['#sunquan_sh'] = '年轻的贤哲',
+
+    ['zhiheng_sh'] = '制衡',
+    [':zhiheng_sh'] = '<b>出牌阶段限两次，</b><br/>选择一名其他角色，令其体力恢复或流失至X（若体力上限少于X，需要恢复体力上限至X）。X为你当前体力值。',
+    ['$zhiheng_sh1'] = '容我三思。',
+    ['$zhiheng_sh2'] = '且慢。',
+    ['~sunquan_sh'] = '父亲，大哥，仲谋愧矣……',
 
     -- 甘宁
-    ["#ganning_s"] = "锦帆游侠",
-    ["ganning_s"] = "甘宁",
-    ["qixi_s"] = "奇袭",
-    [":qixi_s"] = "锁定技。<br/>每当你失去一张黑色手牌后，你可以视为使用一张【过河拆桥】。",
-    ["@dummy-dismantlement"] = "请选择你使用【过河拆桥】的目标角色",
+    ['#ganning_s'] = '锦帆游侠',
+    ['ganning_s'] = '甘宁',
 
-    ["$qixi_s1"] = "你用不了这么多了！",
-    ["$qixi_s2"] = "弟兄们，准备动手！",
-    ["~ganning_s"] = "别管我……继续杀……",
+    ['qixi_s'] = '奇袭',
+    [':qixi_s'] = '锁定技。<br/>每当你失去一张黑色手牌后，你可以视为使用一张【过河拆桥】。',
+    ['@dummy-dismantlement'] = '请选择你使用【过河拆桥】的目标角色',
+    ['$qixi_s1'] = '你用不了这么多了！',
+    ['$qixi_s2'] = '弟兄们，准备动手！',
+    ['~ganning_s'] = '别管我……继续杀……',
+
+    -- 赵云
+    ['#zhaoyun_s'] = '虎威将军',
+    ['zhaoyun_s'] = '赵云',
+
+    ['longdan_s'] = '龙胆',
+    [':longdan_s'] = '你可以将一张【杀】/【闪】、【酒】/【桃】、【南蛮入侵】/【万箭齐发】互相视为使用或打出。',
+    ['$longdan_s1'] = '龙威虎胆，斩敌破阵！',
+    ['$longdan_s2'] = '进退自如，游刃有余！',
+    ['$longdan_s3'] = '能进能退，乃真正法器！',
+    ['$longdan_s4'] = '吾乃常山赵子龙也！',
+    ['~zhaoyun_s'] = '这，就是失败的滋味吗？',
 })
