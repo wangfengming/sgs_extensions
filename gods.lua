@@ -3,6 +3,8 @@ extension = sgs.Package('gods')
 
 huoshen = sgs.General(extension, 'huoshen', 'god', 4, false)
 huozi = sgs.General(extension, 'huozi', 'god', 4)
+xueshen = sgs.General(extension, 'xueshen', 'god', 5)
+
 sunquan_sc = sgs.General(extension, 'sunquan_sc$', 'wu', 4)
 sunquan_sh = sgs.General(extension, 'sunquan_sh$', 'wu', 4)
 ganning_s = sgs.General(extension, 'ganning_s', 'wu', 4)
@@ -120,7 +122,6 @@ zhire = sgs.CreateTriggerSkill({
         end
     end,
 })
-
 konghuo = sgs.CreateFilterSkill({
     name = 'konghuo',
     view_filter = function(_, to_select)
@@ -235,6 +236,42 @@ qianchuibailian = sgs.CreateTriggerSkill({
         end
     end,
 })
+haoxue = sgs.CreateTriggerSkill({
+    name = 'haoxue',
+    frequency = sgs.Frequent,
+    events = { sgs.Damaged },
+    on_trigger = function(self, event, player, data)
+        local damage = data:toDamage()
+        local from = damage.from
+        if not from then
+            return false
+        end
+        local room = player:getRoom()
+        local exists_skills = {}
+        for _, skill in sgs.qlist(player:getVisibleSkillList()) do
+            exists_skills[skill:objectName()] = true
+        end
+        local new_skills = {}
+        for _, skill in sgs.qlist(from:getVisibleSkillList()) do
+            if exists_skills[skill:objectName()] == nil then
+                table.insert(new_skills, skill:objectName())
+            end
+        end
+        if #new_skills == 0 then
+            return false
+        end
+        if not room:askForSkillInvoke(player, self:objectName()) then
+            return false
+        end
+        local choices_str = table.concat(new_skills, '+') .. '+cancel'
+        local choice = room:askForChoice(player, self:objectName(), choices_str)
+        if choice == 'cancel' then
+            return false
+        end
+        room:attachSkillToPlayer(player, choice)
+    end
+})
+
 zhiheng_scCard = sgs.CreateSkillCard({
     name = 'zhiheng_scCard',
     filter = function(self, targets, to_select, player)
@@ -414,15 +451,16 @@ longdan_s = sgs.CreateOneCardViewAsSkill({
 huoshen:addSkill(huozhong)
 huoshen:addSkill(huoqiu)
 huoshen:addSkill(zhire)
-sunquan_sc:addSkill(zhiheng_sc)
-sunquan_sc:addSkill('jiuyuan')
-sunquan_sh:addSkill(zhiheng_sh)
-sunquan_sh:addSkill('jiuyuan')
-
 huozi:addSkill(konghuo)
 huozi:addSkill(huodun)
 huozi:addSkill(qianchuibailian)
 huozi:addRelateSkill('shengdun')
+xueshen:addSkill(haoxue)
+
+sunquan_sc:addSkill(zhiheng_sc)
+sunquan_sc:addSkill('jiuyuan')
+sunquan_sh:addSkill(zhiheng_sh)
+sunquan_sh:addSkill('jiuyuan')
 ganning_s:addSkill(qixi_s)
 zhaoyun_s:addSkill(longdan_s)
 
@@ -476,6 +514,16 @@ sgs.LoadTranslationTable({
 
     ['#Wake'] = '%from 的 【%arg】觉醒！',
     ['#Log'] = '>>> [DEBUG] %arg',
+
+    -- 学神
+    ['#xueshen'] = '三好学生',
+    ['xueshen'] = '学神',
+
+    ['haoxue'] = '好学',
+    [':haoxue'] = '每当你受到伤害后，你可以获得伤害来源的一个技能。',
+    ['$haoxue1'] = '学而时习之，不亦乐乎。',
+    ['$haoxue2'] = '三人行必有我师焉！',
+    ['~xueshen'] = '学不动了……',
 
     -- 孙权
     ['#sunquan_sc'] = '年轻的贤哲',
