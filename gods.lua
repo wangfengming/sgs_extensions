@@ -8,6 +8,7 @@ xueshen = sgs.General(extension, 'xueshen', 'god', 5)
 sunquan_sc = sgs.General(extension, 'sunquan_sc$', 'wu', 4)
 sunquan_sh = sgs.General(extension, 'sunquan_sh$', 'wu', 4)
 ganning_s = sgs.General(extension, 'ganning_s', 'wu', 4)
+luxun_s = sgs.General(extension, 'luxun_s', 'wu', 3)
 zhaoyun_s = sgs.General(extension, 'zhaoyun_s', 'shu', 4)
 
 function sendWakeLog(player, name)
@@ -31,8 +32,8 @@ huozhong = sgs.CreateTriggerSkill({
     events = { sgs.EventPhaseStart },
     on_trigger = function(self, _, player)
         local can_trigger = player:isAlive()
-                and player:hasSkill(self:objectName())
-                and player:getPhase() == sgs.Player_Start
+            and player:hasSkill(self:objectName())
+            and player:getPhase() == sgs.Player_Start
         if not can_trigger then
             return
         end
@@ -209,15 +210,15 @@ qianchuibailian = sgs.CreateTriggerSkill({
     on_trigger = function(self, event, player, data)
         if event == sgs.EventPhaseStart then
             if player:isAlive()
-                    and player:hasSkill(self:objectName())
-                    and player:getPhase() == sgs.Player_Start
-                    and player:getMark('qianchuibailian') == 0 then
+                and player:hasSkill(self:objectName())
+                and player:getPhase() == sgs.Player_Start
+                and player:getMark('qianchuibailian') == 0 then
                 player:getRoom():setPlayerMark(player, '#qianchuibailian', 0)
             end
         elseif event == sgs.Damaged then
             if not player:isAlive()
-                    or not player:hasSkill(self:objectName())
-                    or player:getMark('qianchuibailian') > 0 then
+                or not player:hasSkill(self:objectName())
+                or player:getMark('qianchuibailian') > 0 then
                 return
             end
             local room = player:getRoom()
@@ -238,7 +239,7 @@ qianchuibailian = sgs.CreateTriggerSkill({
 })
 haoxue = sgs.CreateTriggerSkill({
     name = 'haoxue',
-    frequency = sgs.Frequent,
+    frequency = sgs.Skill_Frequent,
     events = { sgs.Damaged },
     on_trigger = function(self, event, player, data)
         local damage = data:toDamage()
@@ -324,7 +325,7 @@ zhiheng_sh = CreateViewAsSkill({
 })
 qixi_s = sgs.CreateTriggerSkill({
     name = 'qixi_s',
-    frequency = sgs.Compulsory,
+    frequency = sgs.Skill_Compulsory,
     events = { sgs.CardsMoveOneTime },
     on_trigger = function(self, event, player, data)
         local room = player:getRoom()
@@ -333,8 +334,8 @@ qixi_s = sgs.CreateTriggerSkill({
             return
         end
         if move.to
-                and move.to:objectName() == player:objectName()
-                and move.to_place == sgs.Player_PlaceEquip then
+            and move.to:objectName() == player:objectName()
+            and move.to_place == sgs.Player_PlaceEquip then
             return
         end
         for i = 0, move.card_ids:length() - 1 do
@@ -370,15 +371,15 @@ longdan_s = sgs.CreateOneCardViewAsSkill({
         local use_reason = sgs.Sanguosha:getCurrentCardUseReason()
         if use_reason == sgs.CardUseStruct_CARD_USE_REASON_PLAY then
             return card:isKindOf('Jink')
-                    or card:isKindOf('Peach')
-                    or card:isKindOf('Analeptic')
-                    or card:isKindOf('SavageAssault')
-                    or card:isKindOf('ArcheryAttack')
-                    or card:isKindOf('Snatch')
-                    or card:isKindOf('Dismantlement')
-                    or card:isKindOf('EquipCard')
+                or card:isKindOf('Peach')
+                or card:isKindOf('Analeptic')
+                or card:isKindOf('SavageAssault')
+                or card:isKindOf('ArcheryAttack')
+                or card:isKindOf('Snatch')
+                or card:isKindOf('Dismantlement')
+                or card:isKindOf('EquipCard')
         elseif use_reason == sgs.CardUseStruct_CARD_USE_REASON_RESPONSE
-                or use_reason == sgs.CardUseStruct_CARD_USE_REASON_RESPONSE_USE then
+            or use_reason == sgs.CardUseStruct_CARD_USE_REASON_RESPONSE_USE then
             local pattern = sgs.Sanguosha:getCurrentCardUsePattern()
             if pattern == 'slash' then
                 return card:isKindOf('Jink')
@@ -409,14 +410,14 @@ longdan_s = sgs.CreateOneCardViewAsSkill({
     end,
     enabled_at_response = function(self, player, pattern)
         return pattern == 'slash'
-                or pattern == 'jink'
-                or ((pattern == 'peach' or pattern == 'peach+analeptic') and player:getMark('Global_PreventPeach') == 0)
-                or pattern == 'analeptic'
-                or pattern == 'savage_assault'
-                or pattern == 'archery_attack'
-                or pattern == 'snatch'
-                or pattern == 'dismantlement'
-                or pattern == 'iron_chain'
+            or pattern == 'jink'
+            or ((pattern == 'peach' or pattern == 'peach+analeptic') and player:getMark('Global_PreventPeach') == 0)
+            or pattern == 'analeptic'
+            or pattern == 'savage_assault'
+            or pattern == 'archery_attack'
+            or pattern == 'snatch'
+            or pattern == 'dismantlement'
+            or pattern == 'iron_chain'
     end,
     view_as = function(self, card)
         local card_name
@@ -447,6 +448,32 @@ longdan_s = sgs.CreateOneCardViewAsSkill({
         return vs_card
     end
 })
+qianxun_s = sgs.CreateProhibitSkill({
+    name = 'qianxun_s',
+    is_prohibited = function(self, from, to, card, others)
+        return to:hasSkill(self:objectName()) and (
+            card:isKindOf('Snatch') -- 顺手牵羊
+                or card:isKindOf('Indulgence') -- 热不思蜀
+                or card:isKindOf('SupplyShortage') -- 兵粮寸断
+        )
+    end
+})
+lianying_s = sgs.CreateTriggerSkill({
+    name = 'lianying_s',
+    frequency = sgs.Skill_Compulsory,
+    events = { sgs.CardsMoveOneTime },
+    on_trigger = function(self, event, player, data)
+        local room = player:getRoom()
+        local move = data:toMoveOneTime()
+        if move.from:objectName() == player:objectName() and move.from_places:contains(sgs.Player_PlaceHand) then
+            local handcardNum = player:getHandcardNum()
+            if handcardNum < 2 then
+                room:broadcastSkillInvoke(self:objectName())
+                player:drawCards(2 - handcardNum, self:objectName())
+            end
+        end
+    end
+})
 
 huoshen:addSkill(huozhong)
 huoshen:addSkill(huoqiu)
@@ -463,6 +490,8 @@ sunquan_sh:addSkill(zhiheng_sh)
 sunquan_sh:addSkill('jiuyuan')
 ganning_s:addSkill(qixi_s)
 zhaoyun_s:addSkill(longdan_s)
+luxun_s:addSkill(qianxun_s)
+luxun_s:addSkill(lianying_s)
 
 local skills = sgs.SkillList()
 if not sgs.Sanguosha:getSkill('shengdun') then
@@ -569,4 +598,22 @@ sgs.LoadTranslationTable({
     ['$longdan_s3'] = '能进能退，乃真正法器！',
     ['$longdan_s4'] = '吾乃常山赵子龙也！',
     ['~zhaoyun_s'] = '这，就是失败的滋味吗？',
+
+    -- 陆逊
+    ["#luxun_s"] = "儒生雄才",
+    ["luxun_s"] = "陆逊",
+
+    ["qianxun_s"] = "谦逊",
+    [":qianxun_s"] = "锁定技。你不能被选择为【顺手牵羊】/【乐不思蜀】/【兵粮寸断】的目标。",
+
+    ["lianying_s"] = "连营",
+    [":lianying_s"] = "锁定技。每当你失去手牌后，若手牌数不足2张，将手牌补至2张。",
+
+    ["$qianxun_s1"] = "儒生脱尘，不为贪逸淫乐之事。",
+    ["$qianxun_s2"] = "谦谦君子，不饮盗泉之水。",
+    ["$lianying_s1"] = "失之淡然，得之坦然",
+    ["$lianying_s2"] = "生生不息，源源不绝",
+    ["$lianying_s3"] = "旧的不去，新的不来。",
+
+    ["~luxun_s"] = "我还是太年轻了……",
 })
