@@ -42,7 +42,7 @@ huozhong = sgs.CreateTriggerSkill({
     end
 })
 huoqiuCard = sgs.CreateSkillCard({
-    name = 'huoqiuCard',
+    name = 'huoqiu',
     on_effect = function(self, effect)
         local from = effect.from
         local to = effect.to
@@ -276,7 +276,7 @@ haoxue = sgs.CreateTriggerSkill({
 })
 
 zhiheng_scCard = sgs.CreateSkillCard({
-    name = 'zhiheng_scCard',
+    name = 'zhiheng_sc',
     filter = function(self, targets, to_select, player)
         return #targets < 1 and (to_select:getHandcardNum() ~= 0 or player:getHandcardNum() ~= 0)
     end,
@@ -293,7 +293,7 @@ zhiheng_scCard = sgs.CreateSkillCard({
     end,
 })
 zhiheng_shCard = sgs.CreateSkillCard({
-    name = 'zhiheng_shCard',
+    name = 'zhiheng_sh',
     filter = function(self, targets, to_select, player)
         return #targets < 1 and to_select:getHp() ~= player:getHp()
     end,
