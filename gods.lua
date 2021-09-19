@@ -261,7 +261,7 @@ haoxue = sgs.CreateTriggerSkill({
         if #new_skills == 0 then
             return false
         end
-        if not room:askForSkillInvoke(player, self:objectName()) then
+        if not player:askForSkillInvoke(self:objectName()) then
             return false
         end
         local choices_str = table.concat(new_skills, '+') .. '+cancel'
