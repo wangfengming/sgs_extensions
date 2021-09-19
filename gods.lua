@@ -37,7 +37,7 @@ huozhong = sgs.CreateTriggerSkill({
         if not can_trigger then
             return
         end
-        local count = 3 + math.floor(player:getMark('@huoqiu') / 5)
+        local count = 2 + math.floor(player:getMark('@huoqiu') / 3)
         player:gainMark('@huozhong', count)
     end
 })
@@ -61,7 +61,10 @@ huoqiuCard = sgs.CreateSkillCard({
                 to = to,
                 nature = sgs.DamageStruct_Fire,
             })
-            local count = math.floor(from:getMark('@huoqiu') / 5) + 1
+            local count = 1
+            if from:hasSkill(huozhong:objectName()) then
+                count = count + math.floor(from:getMark('@huoqiu') / 3)
+            end
             if count > 1 then
                 local log = sgs.LogMessage()
                 log.type = '#HuoQiuDamage'
@@ -72,8 +75,7 @@ huoqiuCard = sgs.CreateSkillCard({
             for i = 1, count do
                 room:damage(damage)
             end
-        end
-        if from:hasSkill(huozhong:objectName()) then
+        elseif from:hasSkill(huozhong:objectName()) then
             from:gainMark('@huoqiu')
         end
     end,
@@ -507,7 +509,7 @@ sgs.LoadTranslationTable({
     ['huoshen'] = '火神',
 
     ['huozhong'] = '火种',
-    [':huozhong'] = '锁定技。<br/>回合开始时，获得3枚<b>【火种】</b>标记。<br/>每使用5次【火球术】，回合开始时获得<b>【火种】</b>标记+1，【火球术】造成伤害的次数永久+1',
+    [':huozhong'] = '锁定技。<br/>回合开始时，获得2枚<b>【火种】</b>标记。<br/>【火球术】每失败3次，回合开始时获得<b>【火种】</b>标记+1，【火球术】造成伤害的次数永久+1',
     ['@huozhong'] = '火种',
 
     ['huoqiu'] = '火球术',
