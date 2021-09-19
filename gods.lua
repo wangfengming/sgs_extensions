@@ -467,7 +467,9 @@ lianying_s = sgs.CreateTriggerSkill({
     on_trigger = function(self, event, player, data)
         local room = player:getRoom()
         local move = data:toMoveOneTime()
-        if move.from:objectName() == player:objectName() and move.from_places:contains(sgs.Player_PlaceHand) then
+        if move.from
+            and move.from:objectName() == player:objectName()
+            and move.from_places:contains(sgs.Player_PlaceHand) then
             local handcardNum = player:getHandcardNum()
             if handcardNum < 2 then
                 room:broadcastSkillInvoke(self:objectName())
