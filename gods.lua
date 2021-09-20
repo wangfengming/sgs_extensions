@@ -279,7 +279,9 @@ haoxue = sgs.CreateTriggerSkill({
         if choice == 'cancel' then
             return false
         end
-        room:attachSkillToPlayer(player, choice)
+        room:broadcastSkillInvoke(self:objectName())
+        room:notifySkillInvoked(player, self:objectName())
+        room:acquireSkill(player, choice)
     end
 })
 

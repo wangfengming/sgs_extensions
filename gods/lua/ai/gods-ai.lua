@@ -37,3 +37,37 @@ function shengdun_damage_effect(self, to, nature, from)
     return true
 end
 table.insert(sgs.ai_damage_effect, shengdun_damage_effect)
+
+sgs.ai_skill_choice['haoxue'] = function(self, choices, data)
+    local choice_table = choices:split("+")
+    local black_table = {
+        'benghuai',
+        'baoling',
+        'shiyong',
+        'kurou',
+        'taoluan',
+        'huisheng',
+        'wushen',
+        'mobilejinjiu',
+        'jinjiu',
+        'spjili',
+        'wumou',
+        'lilyu',
+        'tenyearyaowu',
+        'yaowu',
+        'shiyong',
+        'tenyearchouhai',
+        'ranshang',
+        'wuyan',
+        'noswuyan',
+        'jueqing',
+        'sizhan',
+        'shenli',
+    }
+    for _, choice in ipairs(choice_table) do
+        if not table.contains(black_table, choice) then
+            return choice
+        end
+    end
+    return choice_table[1]
+end
