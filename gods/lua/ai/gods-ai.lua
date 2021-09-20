@@ -71,3 +71,62 @@ sgs.ai_skill_choice['haoxue'] = function(self, choices, data)
     end
     return choice_table[1]
 end
+
+local zhiheng_sc_skill = {}
+zhiheng_sc_skill.name = 'zhiheng_sc'
+table.insert(sgs.ai_skills, zhiheng_sc_skill)
+zhiheng_sc_skill.getTurnUseCard = function(self)
+    if self.player:usedTimes("#zhiheng_sc") < 2 then
+        local card = sgs.Card_Parse("#zhiheng_sc:.:")
+        assert(card)
+        return card
+    end
+end
+sgs.ai_skill_use_func['#zhiheng_sc'] = function(card, use, self)
+    if use.to then
+        local to
+        local diff = 0
+        local handcardNum = self.player:getHandcardNum()
+        function getDiff(player, drawNum)
+            local discardNum = player:getHandcardNum()
+            local d = drawNum - discardNum
+            local modify = {
+                lianying = discardNum,
+                sijian = 1,
+                noslianying = 1,
+                beifa = 1,
+                lianying_s = 2,
+                tuntian = 0.75,
+                mobiletuntian = 0.75,
+            }
+            for skill_name, m in pairs(modify) do
+                if player:hasSkill(skill_name) then
+                    d = d + m
+                end
+            end
+            return d
+        end
+        for _, friend in ipairs(self.friends) do
+            local d = getDiff(friend, handcardNum)
+            if d >= diff then
+                diff = d
+                to = friend
+            end
+        end
+        for _, enemy in ipairs(self.enemies) do
+            local d = getDiff(enemy, handcardNum)
+            if -d > diff then
+                diff = -d
+                to = enemy
+            end
+        end
+        to = to or self.player
+        if to:getHandcardNum() == 0 and self.player:getHandcardNum() == 0 then
+            return
+        end
+        use.to:append(to)
+    end
+    use.card = card
+end
+sgs.ai_use_value['#zhiheng_sc'] = 10
+sgs.ai_use_priority['#zhiheng_sc'] = 10
