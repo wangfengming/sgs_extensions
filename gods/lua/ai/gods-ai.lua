@@ -87,30 +87,30 @@ zhiheng_sc_skill.getTurnUseCard = function(self)
         return card
     end
 end
+function getDiff(player, drawNum)
+    local discardNum = player:getHandcardNum()
+    local d = drawNum - discardNum
+    local modify = {
+        lianying = discardNum,
+        sijian = 1,
+        noslianying = 1,
+        beifa = 1,
+        lianying_s = 2,
+        tuntian = 0.75,
+        mobiletuntian = 0.75,
+    }
+    for skill_name, m in pairs(modify) do
+        if player:hasSkill(skill_name) then
+            d = d + m
+        end
+    end
+    return d
+end
 sgs.ai_skill_use_func['#zhiheng_sc'] = function(card, use, self)
     if use.to then
         local to
         local diff = 0
         local handcardNum = self.player:getHandcardNum()
-        function getDiff(player, drawNum)
-            local discardNum = player:getHandcardNum()
-            local d = drawNum - discardNum
-            local modify = {
-                lianying = discardNum,
-                sijian = 1,
-                noslianying = 1,
-                beifa = 1,
-                lianying_s = 2,
-                tuntian = 0.75,
-                mobiletuntian = 0.75,
-            }
-            for skill_name, m in pairs(modify) do
-                if player:hasSkill(skill_name) then
-                    d = d + m
-                end
-            end
-            return d
-        end
         for _, friend in ipairs(self.friends) do
             local d = getDiff(friend, handcardNum)
             if d >= diff then
@@ -135,6 +135,18 @@ sgs.ai_skill_use_func['#zhiheng_sc'] = function(card, use, self)
 end
 sgs.ai_use_value['zhiheng_sc'] = 10
 sgs.ai_use_priority['zhiheng_sc'] = 10
+sgs.ai_card_intention['zhiheng_sc'] = function(self, card, from, tos, source)
+    local handcardNum = from:getHandcardNum()
+    for _, to in ipairs(tos) do
+        local diff = getDiff(to, handcardNum)
+        local intention
+        if diff > 0 then
+            sgs.updateIntention(from, to, -100, card)
+        elseif diff <= -1 then
+            sgs.updateIntention(from, to, 100, card)
+        end
+    end
+end
 
 -- 血量制衡
 local zhiheng_sh_skill = {}
@@ -175,6 +187,17 @@ sgs.ai_skill_use_func['#zhiheng_sh'] = function(card, use, self)
 end
 sgs.ai_use_value['zhiheng_sh'] = 10
 sgs.ai_use_priority['zhiheng_sh'] = 10
+sgs.ai_card_intention['zhiheng_sh'] = function(self, card, from, tos, source)
+    local hp = from:getHp()
+    for _, to in ipairs(tos) do
+        local diff = hp - to:getHp()
+        if diff > 0 then
+            sgs.updateIntention(from, to, -100, card)
+        elseif diff < 0 then
+            sgs.updateIntention(from, to, 100, card)
+        end
+    end
+end
 
 -- 奇袭
 sgs.ai_skill_playerchosen['qixi_s'] = function(self, targets)
