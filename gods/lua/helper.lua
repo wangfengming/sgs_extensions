@@ -14,7 +14,7 @@ function CreateViewAsSkill(spec)
                 end
             end
             if not spec.markName or spec.useTimes then
-                return player:usedTimes("#" .. spec.card:objectName()) < (spec.useTimes or 1)
+                return player:usedTimes('#' .. spec.card:objectName()) < (spec.useTimes or 1)
             end
             return true
         end,
