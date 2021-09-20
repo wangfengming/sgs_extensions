@@ -331,3 +331,15 @@ sgs.ai_view_as.longdan_s = function(card, player, card_place)
     local card_id = card:getEffectiveId()
     return ('%s:longdan[%s:%s]=%d'):format(card_name, suit, number, card_id)
 end
+
+-- 连营
+local getLeastHandcardNum = SmartAI.getLeastHandcardNum
+function SmartAI:getLeastHandcardNum(player)
+    local least = getLeastHandcardNum(self, player)
+    if player:hasSkill('lianying_s') then
+        if least < 2 then
+            least = 2
+        end
+    end
+    return least
+end
