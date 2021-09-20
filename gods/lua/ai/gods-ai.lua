@@ -175,3 +175,25 @@ sgs.ai_skill_use_func['#zhiheng_sh'] = function(card, use, self)
 end
 sgs.ai_use_value['zhiheng_sh'] = 10
 sgs.ai_use_priority['zhiheng_sh'] = 10
+
+-- 奇袭
+sgs.ai_skill_playerchosen['qixi_s'] = function(self, targets)
+    local target_table = sgs.QList2Table(targets)
+    local dismantlement = sgs.Sanguosha:cloneCard('dismantlement', sgs.Card_NoSuit, 0)
+    dismantlement:setSkillName('qixi_s')
+    local dummy_use = {
+        isDummy = true,
+        to = sgs.SPlayerList(),
+        current_targets = target_table,
+    }
+    self:useCardSnatchOrDismantlement(dismantlement, dummy_use)
+    if dummy_use.card and dummy_use.to:length() > 0 then
+        return dummy_use.to:first()
+    end
+    self:sort(target_table)
+    for _, p in ipairs(target_table) do
+        if self:isEnemy(p) then
+            return p
+        end
+    end
+end
