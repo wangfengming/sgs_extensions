@@ -239,6 +239,10 @@ qianchuibailian = sgs.CreateTriggerSkill({
                 sendWakeLog(player, self:objectName())
                 room:setPlayerMark(player, '#qianchuibailian', 0)
                 room:setPlayerMark(player, 'qianchuibailian', 1)
+                local recover = sgs.RecoverStruct()
+                recover.recover = 1
+                recover.who = player
+                room:recover(player, recover)
                 room:changeMaxHpForAwakenSkill(player)
                 room:acquireSkill(player, 'shengdun')
             else
@@ -553,7 +557,7 @@ sgs.LoadTranslationTable({
     ['#DunAvoid'] = '%from 的 【%arg】被触发，免疫本次伤害',
 
     ['qianchuibailian'] = '千锤百炼',
-    [':qianchuibailian'] = '觉醒技。<br/>在一个回合内，累计受到不少于3点伤害后，你失去1点体力上限，然后获得技能<b>【圣盾】</b>',
+    [':qianchuibailian'] = '觉醒技。<br/>在一个回合内，累计受到不少于3点伤害后，你恢复一点体力，失去1点体力上限，然后获得技能<b>【圣盾】</b>',
 
     ['#Wake'] = '%from 的 【%arg】觉醒！',
     ['#Log'] = '>>> [DEBUG] %arg',
