@@ -1,3 +1,4 @@
+-- 火球术
 local huoqiu_skill = {}
 huoqiu_skill.name = 'huoqiu'
 table.insert(sgs.ai_skills, huoqiu_skill)
@@ -18,11 +19,12 @@ sgs.ai_skill_use_func['#huoqiu'] = function(card, use, self)
     end
     use.card = card
 end
-sgs.ai_use_value['#huoqiu'] = 10
-sgs.ai_use_priority['#huoqiu'] = 10
-sgs.ai_card_intention['#huoqiu'] = 80
+sgs.ai_use_value['huoqiu'] = 10
+sgs.ai_use_priority['huoqiu'] = 10
+sgs.ai_card_intention['huoqiu'] = 80
 sgs.dynamic_value.damage_card['#huoqiu'] = true
 
+-- 火盾
 function huodun_damage_effect(self, to, nature, from)
     if to:getMark("@huodun") > 0 and to:hasSkill('huodun') and nature == sgs.DamageStruct_Fire then
         return false
@@ -30,6 +32,7 @@ function huodun_damage_effect(self, to, nature, from)
     return true
 end
 table.insert(sgs.ai_damage_effect, huodun_damage_effect)
+-- 圣盾
 function shengdun_damage_effect(self, to, nature, from)
     if to:getMark("@shengdun") > 1 and to:hasSkill('shengdun') then
         return false
@@ -38,6 +41,7 @@ function shengdun_damage_effect(self, to, nature, from)
 end
 table.insert(sgs.ai_damage_effect, shengdun_damage_effect)
 
+-- 好学
 sgs.ai_skill_choice['haoxue'] = function(self, choices, data)
     local choice_table = choices:split("+")
     local black_table = {
@@ -72,6 +76,7 @@ sgs.ai_skill_choice['haoxue'] = function(self, choices, data)
     return choice_table[1]
 end
 
+-- 手牌制衡
 local zhiheng_sc_skill = {}
 zhiheng_sc_skill.name = 'zhiheng_sc'
 table.insert(sgs.ai_skills, zhiheng_sc_skill)
@@ -128,5 +133,45 @@ sgs.ai_skill_use_func['#zhiheng_sc'] = function(card, use, self)
     end
     use.card = card
 end
-sgs.ai_use_value['#zhiheng_sc'] = 10
-sgs.ai_use_priority['#zhiheng_sc'] = 10
+sgs.ai_use_value['zhiheng_sc'] = 10
+sgs.ai_use_priority['zhiheng_sc'] = 10
+
+-- 血量制衡
+local zhiheng_sh_skill = {}
+zhiheng_sh_skill.name = 'zhiheng_sh'
+table.insert(sgs.ai_skills, zhiheng_sh_skill)
+zhiheng_sh_skill.getTurnUseCard = function(self)
+    if self.player:usedTimes("#zhiheng_sh") < 2 then
+        local card = sgs.Card_Parse("#zhiheng_sh:.:")
+        assert(card)
+        return card
+    end
+end
+sgs.ai_skill_use_func['#zhiheng_sh'] = function(card, use, self)
+    local to
+    local diff = 0
+    local hp = self.player:getHp()
+    for _, friend in ipairs(self.friends) do
+        local d = hp - friend:getHp()
+        if d > diff then
+            diff = d
+            to = friend
+        end
+    end
+    for _, enemy in ipairs(self.enemies) do
+        local d = hp - enemy:getHp()
+        if -d > diff then
+            diff = -d
+            to = enemy
+        end
+    end
+    if not to then
+        return
+    end
+    if use.to then
+        use.to:append(to)
+    end
+    use.card = card
+end
+sgs.ai_use_value['zhiheng_sh'] = 10
+sgs.ai_use_priority['zhiheng_sh'] = 10
