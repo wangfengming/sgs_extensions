@@ -22,3 +22,18 @@ sgs.ai_use_value['#huoqiu'] = 10
 sgs.ai_use_priority['#huoqiu'] = 10
 sgs.ai_card_intention['#huoqiu'] = 80
 sgs.dynamic_value.damage_card['#huoqiu'] = true
+
+function huodun_damage_effect(self, to, nature, from)
+    if to:getMark("@huodun") > 0 and to:hasSkill('huodun') and nature == sgs.DamageStruct_Fire then
+        return false
+    end
+    return true
+end
+table.insert(sgs.ai_damage_effect, huodun_damage_effect)
+function shengdun_damage_effect(self, to, nature, from)
+    if to:getMark("@shengdun") > 1 and to:hasSkill('shengdun') then
+        return false
+    end
+    return true
+end
+table.insert(sgs.ai_damage_effect, shengdun_damage_effect)
