@@ -215,40 +215,27 @@ shengdun = CreateDun({
 qianchuibailian = sgs.CreateTriggerSkill({
     name = 'qianchuibailian',
     frequency = sgs.Skill_Wake,
-    events = { sgs.EventPhaseStart, sgs.Damaged },
+    events = { sgs.HpChanged, sgs.EnterDying },
     priority = -1,
     on_trigger = function(self, event, player, data)
-        if event == sgs.EventPhaseStart then
-            if player:isAlive()
-                and player:hasSkill(self:objectName())
-                and player:getPhase() == sgs.Player_Start
-                and player:getMark('qianchuibailian') == 0 then
-                player:getRoom():setPlayerMark(player, '#qianchuibailian', 0)
-            end
-        elseif event == sgs.Damaged then
-            if not player:isAlive()
-                or not player:hasSkill(self:objectName())
-                or player:getMark('qianchuibailian') > 0 then
-                return
-            end
-            local room = player:getRoom()
-            room:broadcastSkillInvoke(self:objectName())
-            local count = player:getMark('#qianchuibailian')
-            local damage = data:toDamage()
-            if count + damage.damage >= 3 then
-                sendWakeLog(player, self:objectName())
-                room:setPlayerMark(player, '#qianchuibailian', 0)
-                room:setPlayerMark(player, 'qianchuibailian', 1)
-                local recover = sgs.RecoverStruct()
-                recover.recover = 1
-                recover.who = player
-                room:recover(player, recover)
-                room:changeMaxHpForAwakenSkill(player)
-                room:acquireSkill(player, 'shengdun')
-            else
-                room:setPlayerMark(player, '#qianchuibailian', count + damage.damage)
-            end
+        if not player:isAlive()
+            or not player:hasSkill(self:objectName())
+            or player:getMark('qianchuibailian') > 0
+            or player:getHp() > 1 then
+            return
         end
+        local room = player:getRoom()
+        room:broadcastSkillInvoke(self:objectName())
+        room:notifySkillInvoked(player, self:objectName())
+        room:setPlayerMark(player, 'qianchuibailian', 1)
+        local recover = sgs.RecoverStruct()
+        recover.recover = 2
+        recover.who = player
+        room:recover(player, recover)
+        sendWakeLog(player, self:objectName())
+        room:changeMaxHpForAwakenSkill(player, 0)
+        room:acquireSkill(player, 'shengdun')
+        return false
     end,
 })
 haoxue = sgs.CreateTriggerSkill({
@@ -557,7 +544,7 @@ sgs.LoadTranslationTable({
     ['#DunAvoid'] = '%from 的 【%arg】被触发，免疫本次伤害',
 
     ['qianchuibailian'] = '千锤百炼',
-    [':qianchuibailian'] = '觉醒技。<br/>在一个回合内，累计受到不少于3点伤害后，你恢复一点体力，失去1点体力上限，然后获得技能<b>【圣盾】</b>',
+    [':qianchuibailian'] = '觉醒技。<br/>当你的体力值为1或1以下时，你恢复2点体力，然后获得技能<b>【圣盾】</b>',
 
     ['#Wake'] = '%from 的 【%arg】觉醒！',
     ['#Log'] = '>>> [DEBUG] %arg',
