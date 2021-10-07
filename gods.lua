@@ -16,6 +16,8 @@ ganning_s = sgs.General(extension, 'ganning_s', 'wu', 4)
 luxun_s = sgs.General(extension, 'luxun_s', 'wu', 3)
 -- 赵云
 zhaoyun_s = sgs.General(extension, 'zhaoyun_s', 'shu', 4)
+-- 张飞
+zhangfei_s = sgs.General(extension, 'zhangfei_s', 'shu', 4)
 
 -- 觉醒提示
 function sendWakeLog(player, name)
@@ -473,7 +475,40 @@ lianying_s = sgs.CreateTriggerSkill({
         end
     end
 })
-
+-- 咆哮
+paoxiao_s = sgs.CreateTriggerSkill({
+    name = 'paoxiao_s',
+    frequency = sgs.Skill_Frequent,
+    events = { sgs.CardUsed, sgs.CardResponded },
+    on_trigger = function(self, event, player, data)
+        local room = player:getRoom()
+        local card
+        if event == sgs.CardUsed then
+            local use = data:toCardUse()
+            card = use.card
+        else
+            local resp = data:toCardResponse()
+            card = resp.m_card
+        end
+        if card
+            and (card:getHandlingMethod() == sgs.Card_MethodUse or card:getHandlingMethod() == sgs.Card_MethodResponse)
+            and card:isKindOf('Slash')
+            and room:askForSkillInvoke(player, self:objectName())
+        then
+            room:broadcastSkillInvoke(self:objectName())
+            player:drawCards(1, self:objectName())
+        end
+    end
+})
+paoxiao_count = sgs.CreateTargetModSkill({
+    name = '#paoxiao_count',
+    residue_func = function(self, from, card)
+        if from:hasSkill(paoxiao_s:objectName()) then
+            return 1
+        end
+        return 0
+    end
+})
 local skills = sgs.SkillList()
 if not sgs.Sanguosha:getSkill('shengdun') then
     skills:append(shengdun)
@@ -483,12 +518,10 @@ sgs.Sanguosha:addSkills(skills)
 huoshen:addSkill(huozhong)
 huoshen:addSkill(huoqiu)
 huoshen:addSkill(zhire)
-
 huozi:addSkill(konghuo)
 huozi:addSkill(huodun)
 huozi:addSkill(qianchuibailian)
 huozi:addRelateSkill('shengdun')
-
 xueshen:addSkill(haoxue)
 
 sunquan_s:addSkill(zhiheng_s)
@@ -497,6 +530,9 @@ ganning_s:addSkill(qixi_s)
 zhaoyun_s:addSkill(longdan_s)
 luxun_s:addSkill(qianxun_s)
 luxun_s:addSkill(lianying_s)
+zhangfei_s:addSkill(paoxiao_s)
+zhangfei_s:addSkill(paoxiao_count)
+extension:insertRelatedSkills('paoxiao_s', '#paoxiao_count')
 
 sgs.LoadTranslationTable({
     ['gods'] = '众神',
@@ -587,6 +623,17 @@ sgs.LoadTranslationTable({
     ['$longdan_s3'] = '能进能退，乃真正法器！',
     ['$longdan_s4'] = '吾乃常山赵子龙也！',
     ['~zhaoyun_s'] = '这，就是失败的滋味吗？',
+
+    -- 张飞
+    ['#zhangfei_s'] = '万夫不当',
+    ['zhangfei_s'] = '张飞',
+
+    ['paoxiao_s'] = '咆哮',
+    [':paoxiao_s'] = '出牌阶段，你可以额外使用一张【杀】；每当你使用或打出一张【杀】时，你可以摸一张牌。',
+    ['$paoxiao_s1'] = '喝啊~~~',
+    ['$paoxiao_s2'] = '今必斩汝马下！',
+    ['$paoxiao_s3'] = '燕人张飞在此！',
+    ['~zhangfei_s'] = '实在是杀不动了……',
 
     -- 陆逊
     ['#luxun_s'] = '儒生雄才',
