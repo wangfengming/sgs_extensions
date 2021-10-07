@@ -1,16 +1,23 @@
 module('extensions.gods', package.seeall)
 extension = sgs.Package('gods')
 
+-- 火神
 huoshen = sgs.General(extension, 'huoshen', 'god', 4, false)
+-- 火之子
 huozi = sgs.General(extension, 'huozi', 'god', 4)
+-- 学神
 xueshen = sgs.General(extension, 'xueshen', 'god', 5)
 
-sunquan_sc = sgs.General(extension, 'sunquan_sc$', 'wu', 4)
-sunquan_sh = sgs.General(extension, 'sunquan_sh$', 'wu', 4)
+-- 孙权
+sunquan_s = sgs.General(extension, 'sunquan_s$', 'wu', 4)
+-- 甘宁
 ganning_s = sgs.General(extension, 'ganning_s', 'wu', 4)
+-- 陆逊
 luxun_s = sgs.General(extension, 'luxun_s', 'wu', 3)
+-- 赵云
 zhaoyun_s = sgs.General(extension, 'zhaoyun_s', 'shu', 4)
 
+-- 觉醒提示
 function sendWakeLog(player, name)
     local log = sgs.LogMessage()
     log.type = '#Wake'
@@ -26,17 +33,7 @@ function sendLog(room, arg)
     room:sendLog(log)
 end
 
--- 火种额外获得标记数
-function getExtraHuozhong(player)
-    return math.floor(player:getMark('@huoqiu') / 4)
-end
--- 火球术额外伤害次数
-function getExtraHuoqiu(player)
-    if not player:hasSkill(huozhong:objectName()) then
-        return 0
-    end
-    return math.floor(player:getMark('@huoqiu') / 4)
-end
+-- 火种
 huozhong = sgs.CreateTriggerSkill({
     name = 'huozhong',
     frequency = sgs.Skill_Compulsory,
@@ -52,6 +49,18 @@ huozhong = sgs.CreateTriggerSkill({
         player:gainMark('@huozhong', count)
     end
 })
+-- 火种额外获得标记数
+function getExtraHuozhong(player)
+    return math.floor(player:getMark('@huoqiu') / 4)
+end
+-- 火球术额外伤害次数
+function getExtraHuoqiu(player)
+    if not player:hasSkill(huozhong:objectName()) then
+        return 0
+    end
+    return math.floor(player:getMark('@huoqiu') / 4)
+end
+-- 火球卡牌
 huoqiuCard = sgs.CreateSkillCard({
     name = 'huoqiu',
     on_effect = function(self, effect)
@@ -88,12 +97,14 @@ huoqiuCard = sgs.CreateSkillCard({
         end
     end,
 })
+-- 火球
 huoqiu = CreateViewAsSkill({
     name = 'huoqiu',
     card = huoqiuCard,
     markName = '@huozhong',
     mark = 2,
 })
+-- 炙热
 zhire = sgs.CreateTriggerSkill({
     name = 'zhire',
     frequency = sgs.Skill_Compulsory,
@@ -133,6 +144,7 @@ zhire = sgs.CreateTriggerSkill({
         end
     end,
 })
+-- 控火
 konghuo = sgs.CreateFilterSkill({
     name = 'konghuo',
     view_filter = function(_, to_select)
@@ -152,6 +164,7 @@ konghuo = sgs.CreateFilterSkill({
         return wrapped
     end,
 })
+-- 盾
 function CreateDun(spec)
     return sgs.CreateTriggerSkill({
         name = spec.name,
@@ -199,6 +212,7 @@ function CreateDun(spec)
         end,
     })
 end
+-- 火盾
 huodun = CreateDun({
     name = 'huodun',
     count = 1,
@@ -207,11 +221,13 @@ huodun = CreateDun({
         return damage.nature == sgs.DamageStruct_Fire
     end
 })
+-- 圣盾
 shengdun = CreateDun({
     name = 'shengdun',
     count = 2,
     priority = -3,
 })
+-- 千锤百炼
 qianchuibailian = sgs.CreateTriggerSkill({
     name = 'qianchuibailian',
     frequency = sgs.Skill_Wake,
@@ -238,6 +254,7 @@ qianchuibailian = sgs.CreateTriggerSkill({
         return false
     end,
 })
+-- 好学
 haoxue = sgs.CreateTriggerSkill({
     name = 'haoxue',
     frequency = sgs.Skill_Frequent,
@@ -276,8 +293,9 @@ haoxue = sgs.CreateTriggerSkill({
     end
 })
 
-zhiheng_scCard = sgs.CreateSkillCard({
-    name = 'zhiheng_sc',
+-- 制衡卡牌
+zhiheng_sCard = sgs.CreateSkillCard({
+    name = 'zhiheng_s',
     filter = function(self, targets, to_select, player)
         return #targets < 1 and (to_select:getHandcardNum() ~= 0 or player:getHandcardNum() ~= 0)
     end,
@@ -289,43 +307,16 @@ zhiheng_scCard = sgs.CreateSkillCard({
             to:throwAllHandCards()
         end
         if n > 0 then
-            to:drawCards(n, zhiheng_sc:objectName())
+            to:drawCards(n, zhiheng_s:objectName())
         end
     end,
 })
-zhiheng_shCard = sgs.CreateSkillCard({
-    name = 'zhiheng_sh',
-    filter = function(self, targets, to_select, player)
-        return #targets < 1 and to_select:getHp() ~= player:getHp()
-    end,
-    on_effect = function(self, effect)
-        local from = effect.from
-        local to = effect.to
-        local room = from:getRoom()
-        local n = from:getHp()
-        if to:getHp() > n then
-            room:loseHp(to, to:getHp() - n)
-        else
-            if to:getMaxHp() < n then
-                room:setPlayerProperty(to, 'maxhp', sgs.QVariant(n))
-            end
-            local recover = sgs.RecoverStruct()
-            recover.recover = n - to:getHp()
-            recover.who = from
-            room:recover(to, recover)
-        end
-    end,
+-- 制衡
+zhiheng_s = CreateViewAsSkill({
+    name = 'zhiheng_s',
+    card = zhiheng_sCard,
 })
-zhiheng_sc = CreateViewAsSkill({
-    name = 'zhiheng_sc',
-    card = zhiheng_scCard,
-    useTimes = 2,
-})
-zhiheng_sh = CreateViewAsSkill({
-    name = 'zhiheng_sh',
-    card = zhiheng_shCard,
-    useTimes = 2,
-})
+-- 奇袭
 qixi_s = sgs.CreateTriggerSkill({
     name = 'qixi_s',
     frequency = sgs.Skill_Compulsory,
@@ -366,6 +357,7 @@ qixi_s = sgs.CreateTriggerSkill({
         end
     end
 })
+-- 龙胆
 longdan_s = sgs.CreateOneCardViewAsSkill({
     name = 'longdan_s',
     response_or_use = true,
@@ -451,6 +443,7 @@ longdan_s = sgs.CreateOneCardViewAsSkill({
         return vs_card
     end
 })
+-- 谦逊
 qianxun_s = sgs.CreateProhibitSkill({
     name = 'qianxun_s',
     is_prohibited = function(self, from, to, card, others)
@@ -461,6 +454,7 @@ qianxun_s = sgs.CreateProhibitSkill({
         )
     end
 })
+-- 连营
 lianying_s = sgs.CreateTriggerSkill({
     name = 'lianying_s',
     frequency = sgs.Skill_Compulsory,
@@ -480,29 +474,29 @@ lianying_s = sgs.CreateTriggerSkill({
     end
 })
 
-huoshen:addSkill(huozhong)
-huoshen:addSkill(huoqiu)
-huoshen:addSkill(zhire)
-huozi:addSkill(konghuo)
-huozi:addSkill(huodun)
-huozi:addSkill(qianchuibailian)
-huozi:addRelateSkill('shengdun')
-xueshen:addSkill(haoxue)
-
-sunquan_sc:addSkill(zhiheng_sc)
-sunquan_sc:addSkill('jiuyuan')
-sunquan_sh:addSkill(zhiheng_sh)
-sunquan_sh:addSkill('jiuyuan')
-ganning_s:addSkill(qixi_s)
-zhaoyun_s:addSkill(longdan_s)
-luxun_s:addSkill(qianxun_s)
-luxun_s:addSkill(lianying_s)
-
 local skills = sgs.SkillList()
 if not sgs.Sanguosha:getSkill('shengdun') then
     skills:append(shengdun)
 end
 sgs.Sanguosha:addSkills(skills)
+
+huoshen:addSkill(huozhong)
+huoshen:addSkill(huoqiu)
+huoshen:addSkill(zhire)
+
+huozi:addSkill(konghuo)
+huozi:addSkill(huodun)
+huozi:addSkill(qianchuibailian)
+huozi:addRelateSkill('shengdun')
+
+xueshen:addSkill(haoxue)
+
+sunquan_s:addSkill(zhiheng_s)
+sunquan_s:addSkill('jiuyuan')
+ganning_s:addSkill(qixi_s)
+zhaoyun_s:addSkill(longdan_s)
+luxun_s:addSkill(qianxun_s)
+luxun_s:addSkill(lianying_s)
 
 sgs.LoadTranslationTable({
     ['gods'] = '众神',
@@ -512,41 +506,41 @@ sgs.LoadTranslationTable({
     ['huoshen'] = '火神',
 
     ['huozhong'] = '火种',
-    [':huozhong'] = '锁定技。<br/>回合开始时，获得2枚<b>【火种】</b>标记。<br/>【火球术】每失败4次，回合开始时获得<b>【火种】</b>标记+1，【火球术】造成伤害的次数永久+1',
+    [':huozhong'] = '锁定技，回合开始时，获得2枚<b>“火种”</b>标记。<br/>“火球术”每失败4次，回合开始时获得<b>“火种”</b>标记+1，“火球术”造成伤害的次数永久+1',
     ['@huozhong'] = '火种',
 
     ['huoqiu'] = '火球术',
-    [':huoqiu'] = '阶段技。<br/>出牌阶段可以消耗2枚<b>【火种】</b>标记，选择一名其他角色进行判定，若为红色，则对其造成1次1点火焰伤害。',
+    [':huoqiu'] = '出牌阶段，可以消耗2枚<b>“火种”</b>标记，选择一名其他角色进行判定，若为红色，则对其造成1次1点火焰伤害。',
     ['@huoqiu'] = '火球',
-    ['#HuoQiuDamage'] = '【%arg】效果被触发，造成火焰伤害 +%arg2 次',
+    ['#HuoQiuDamage'] = '“%arg”效果被触发，造成火焰伤害 +%arg2 次',
 
     ['zhire'] = '炙热',
-    [':zhire'] = '锁定技。<br/>每当你使用火杀造成1次伤害，你的火焰伤害永久+1。',
+    [':zhire'] = '锁定技，每当你使用火杀造成1次伤害，你的火焰伤害永久+1。',
     ['@zhire'] = '炙热',
-    ['#ZhireDamage'] = '【%arg】效果被触发，造成火焰伤害 +%arg2 点',
+    ['#ZhireDamage'] = '“%arg”效果被触发，造成火焰伤害 +%arg2 点',
 
     -- 火之子
     ['#huozi'] = '火神之子',
     ['huozi'] = '火之子',
 
     ['konghuo'] = '控火',
-    [':konghuo'] = '锁定技。<br/>你的【杀】视为红色【火杀】（♠视为♥、♣视为♦）。',
+    [':konghuo'] = '锁定技，你的【杀】视为红色【火杀】（♠视为♥、♣视为♦）。',
 
     ['huodun'] = '火盾',
-    [':huodun'] = '锁定技。<br/>每个回合受到的火焰伤害最多为1点。',
+    [':huodun'] = '锁定技，每个回合受到的火焰伤害最多为1点。',
     ['@huodun'] = '火盾',
 
     ['shengdun'] = '圣盾',
-    [':shengdun'] = '锁定技。<br/>每个回合受到的伤害最多为2点。',
+    [':shengdun'] = '锁定技，每个回合受到的伤害最多为2点。',
     ['@shengdun'] = '圣盾',
 
-    ['#DunTrigger'] = '%from 的 【%arg】被触发，本次受到伤害为 %arg2 点',
-    ['#DunAvoid'] = '%from 的 【%arg】被触发，免疫本次伤害',
+    ['#DunTrigger'] = '%from 的 “%arg”被触发，本次受到伤害为 %arg2 点',
+    ['#DunAvoid'] = '%from 的 “%arg”被触发，免疫本次伤害',
 
     ['qianchuibailian'] = '千锤百炼',
-    [':qianchuibailian'] = '觉醒技。<br/>当你的体力值为1或1以下时，你恢复2点体力，然后获得技能<b>【圣盾】</b>',
+    [':qianchuibailian'] = '觉醒技，当你的体力值为1或1以下时，你恢复2点体力，然后获得技能<b>“圣盾”</b>',
 
-    ['#Wake'] = '%from 的 【%arg】觉醒！',
+    ['#Wake'] = '%from 的 “%arg”觉醒！',
     ['#Log'] = '>>> [DEBUG] %arg',
 
     -- 学神
@@ -560,31 +554,21 @@ sgs.LoadTranslationTable({
     ['~xueshen'] = '学不动了……',
 
     -- 孙权
-    ['#sunquan_sc'] = '年轻的贤哲',
-    ['sunquan_sc'] = '孙权',
+    ['#sunquan_s'] = '年轻的贤哲',
+    ['sunquan_s'] = '孙权',
 
-    ['zhiheng_sc'] = '制衡',
-    [':zhiheng_sc'] = '<b>出牌阶段限两次，</b><br/>选择一名角色，令其弃置所有手牌，然后摸X张牌。X为你当前手牌数。',
-    ['$zhiheng_sc1'] = '容我三思。',
-    ['$zhiheng_sc2'] = '且慢。',
-    ['~sunquan_sc'] = '父亲，大哥，仲谋愧矣……',
-
-    -- 孙权
-    ['sunquan_sh'] = '孙权',
-    ['#sunquan_sh'] = '年轻的贤哲',
-
-    ['zhiheng_sh'] = '制衡',
-    [':zhiheng_sh'] = '<b>出牌阶段限两次，</b><br/>选择一名其他角色，令其体力恢复或流失至X（若体力上限少于X，需要恢复体力上限至X）。X为你当前体力值。',
-    ['$zhiheng_sh1'] = '容我三思。',
-    ['$zhiheng_sh2'] = '且慢。',
-    ['~sunquan_sh'] = '父亲，大哥，仲谋愧矣……',
+    ['zhiheng_s'] = '制衡',
+    [':zhiheng_s'] = '出牌阶段限一次，选择一名角色，令其弃置所有手牌，然后摸X张牌。X为你当前手牌数。',
+    ['$zhiheng_s1'] = '容我三思。',
+    ['$zhiheng_s2'] = '且慢。',
+    ['~sunquan_s'] = '父亲，大哥，仲谋愧矣……',
 
     -- 甘宁
     ['#ganning_s'] = '锦帆游侠',
     ['ganning_s'] = '甘宁',
 
     ['qixi_s'] = '奇袭',
-    [':qixi_s'] = '锁定技。<br/>每当你失去一张黑色手牌后，你可以视为使用一张【过河拆桥】。',
+    [':qixi_s'] = '每当你失去一张黑色手牌后，你可以视为使用一张【过河拆桥】。',
     ['@dummy-dismantlement'] = '请选择你使用【过河拆桥】的目标角色',
     ['$qixi_s1'] = '你用不了这么多了！',
     ['$qixi_s2'] = '弟兄们，准备动手！',
@@ -609,10 +593,10 @@ sgs.LoadTranslationTable({
     ['luxun_s'] = '陆逊',
 
     ['qianxun_s'] = '谦逊',
-    [':qianxun_s'] = '锁定技。你不能被选择为【顺手牵羊】/【乐不思蜀】/【兵粮寸断】的目标。',
+    [':qianxun_s'] = '锁定技，你不能被选择为【顺手牵羊】/【乐不思蜀】/【兵粮寸断】的目标。',
 
     ['lianying_s'] = '连营',
-    [':lianying_s'] = '锁定技。每当你失去手牌后，若手牌数不足2张，将手牌补至2张。',
+    [':lianying_s'] = '锁定技，每当你失去手牌后，若手牌数不足2张，将手牌补至2张。',
 
     ['$qianxun_s1'] = '儒生脱尘，不为贪逸淫乐之事。',
     ['$qianxun_s2'] = '谦谦君子，不饮盗泉之水。',

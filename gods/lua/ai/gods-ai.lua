@@ -76,13 +76,13 @@ sgs.ai_skill_choice['haoxue'] = function(self, choices, data)
     return choice_table[1]
 end
 
--- 手牌制衡
-local zhiheng_sc_skill = {}
-zhiheng_sc_skill.name = 'zhiheng_sc'
-table.insert(sgs.ai_skills, zhiheng_sc_skill)
-zhiheng_sc_skill.getTurnUseCard = function(self)
-    if self.player:usedTimes('#zhiheng_sc') < 2 then
-        local card = sgs.Card_Parse('#zhiheng_sc:.:')
+-- 制衡
+local zhiheng_s_skill = {}
+zhiheng_s_skill.name = 'zhiheng_s'
+table.insert(sgs.ai_skills, zhiheng_s_skill)
+zhiheng_s_skill.getTurnUseCard = function(self)
+    if self.player:usedTimes('#zhiheng_s') < 1 then
+        local card = sgs.Card_Parse('#zhiheng_s:.:')
         assert(card)
         return card
     end
@@ -106,7 +106,7 @@ function getDiff(player, drawNum)
     end
     return d
 end
-sgs.ai_skill_use_func['#zhiheng_sc'] = function(card, use, self)
+sgs.ai_skill_use_func['#zhiheng_s'] = function(card, use, self)
     if use.to then
         local to
         local diff = 0
@@ -133,67 +133,15 @@ sgs.ai_skill_use_func['#zhiheng_sc'] = function(card, use, self)
     end
     use.card = card
 end
-sgs.ai_use_value['zhiheng_sc'] = 10
-sgs.ai_use_priority['zhiheng_sc'] = 10
-sgs.ai_card_intention['zhiheng_sc'] = function(self, card, from, tos, source)
+sgs.ai_use_value['zhiheng_s'] = 8.5
+sgs.ai_use_priority['zhiheng_s'] = 4
+sgs.ai_card_intention['zhiheng_s'] = function(self, card, from, tos, source)
     local handcardNum = from:getHandcardNum()
     for _, to in ipairs(tos) do
         local diff = getDiff(to, handcardNum)
-        local intention
         if diff > 0 then
             sgs.updateIntention(from, to, -100, card)
         elseif diff <= -1 then
-            sgs.updateIntention(from, to, 100, card)
-        end
-    end
-end
-
--- 血量制衡
-local zhiheng_sh_skill = {}
-zhiheng_sh_skill.name = 'zhiheng_sh'
-table.insert(sgs.ai_skills, zhiheng_sh_skill)
-zhiheng_sh_skill.getTurnUseCard = function(self)
-    if self.player:usedTimes('#zhiheng_sh') < 2 then
-        local card = sgs.Card_Parse('#zhiheng_sh:.:')
-        assert(card)
-        return card
-    end
-end
-sgs.ai_skill_use_func['#zhiheng_sh'] = function(card, use, self)
-    local to
-    local diff = 0
-    local hp = self.player:getHp()
-    for _, friend in ipairs(self.friends) do
-        local d = hp - friend:getHp()
-        if d > diff then
-            diff = d
-            to = friend
-        end
-    end
-    for _, enemy in ipairs(self.enemies) do
-        local d = hp - enemy:getHp()
-        if -d > diff then
-            diff = -d
-            to = enemy
-        end
-    end
-    if not to then
-        return
-    end
-    if use.to then
-        use.to:append(to)
-    end
-    use.card = card
-end
-sgs.ai_use_value['zhiheng_sh'] = 10
-sgs.ai_use_priority['zhiheng_sh'] = 10
-sgs.ai_card_intention['zhiheng_sh'] = function(self, card, from, tos, source)
-    local hp = from:getHp()
-    for _, to in ipairs(tos) do
-        local diff = hp - to:getHp()
-        if diff > 0 then
-            sgs.updateIntention(from, to, -100, card)
-        elseif diff < 0 then
             sgs.updateIntention(from, to, 100, card)
         end
     end
