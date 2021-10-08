@@ -459,7 +459,7 @@ qianxun_s = sgs.CreateProhibitSkill({
 -- 连营
 lianying_s = sgs.CreateTriggerSkill({
     name = 'lianying_s',
-    frequency = sgs.Skill_Compulsory,
+    frequency = sgs.Skill_Frequent,
     events = { sgs.CardsMoveOneTime },
     on_trigger = function(self, event, player, data)
         local room = player:getRoom()
@@ -468,7 +468,8 @@ lianying_s = sgs.CreateTriggerSkill({
             and move.from:objectName() == player:objectName()
             and move.from_places:contains(sgs.Player_PlaceHand) then
             local handcardNum = player:getHandcardNum()
-            if handcardNum < 2 then
+            if handcardNum < 2
+                and room:askForSkillInvoke(player, self:objectName()) then
                 room:broadcastSkillInvoke(self:objectName())
                 player:drawCards(2 - handcardNum, self:objectName())
             end
@@ -493,8 +494,7 @@ paoxiao_s = sgs.CreateTriggerSkill({
         if card
             and (card:getHandlingMethod() == sgs.Card_MethodUse or card:getHandlingMethod() == sgs.Card_MethodResponse)
             and card:isKindOf('Slash')
-            and room:askForSkillInvoke(player, self:objectName())
-        then
+            and room:askForSkillInvoke(player, self:objectName()) then
             room:broadcastSkillInvoke(self:objectName())
             player:drawCards(1, self:objectName())
         end
@@ -546,7 +546,7 @@ sgs.LoadTranslationTable({
     ['@huozhong'] = '火种',
 
     ['huoqiu'] = '火球术',
-    [':huoqiu'] = '出牌阶段，可以消耗2枚<b>“火种”</b>标记，选择一名其他角色进行判定，若为红色，则对其造成1次1点火焰伤害。',
+    [':huoqiu'] = '出牌阶段，可以消耗2枚<b>“火种”</b>标记，选择一名其他角色进行判定，若为红色，则你对其造成1次1点火焰伤害。',
     ['@huoqiu'] = '火球',
     ['#HuoQiuDamage'] = '“%arg”效果被触发，造成火焰伤害 +%arg2 次',
 
@@ -563,11 +563,11 @@ sgs.LoadTranslationTable({
     [':konghuo'] = '锁定技，你的【杀】视为红色【火杀】（♠视为♥、♣视为♦）。',
 
     ['huodun'] = '火盾',
-    [':huodun'] = '锁定技，每个回合受到的火焰伤害最多为1点。',
+    [':huodun'] = '锁定技，你每个回合受到的火焰伤害最多为1点。',
     ['@huodun'] = '火盾',
 
     ['shengdun'] = '圣盾',
-    [':shengdun'] = '锁定技，每个回合受到的伤害最多为2点。',
+    [':shengdun'] = '锁定技，你每个回合受到的伤害最多为2点。',
     ['@shengdun'] = '圣盾',
 
     ['#DunTrigger'] = '%from 的 “%arg”被触发，本次受到伤害为 %arg2 点',
@@ -594,7 +594,7 @@ sgs.LoadTranslationTable({
     ['sunquan_s'] = '孙权',
 
     ['zhiheng_s'] = '制衡',
-    [':zhiheng_s'] = '出牌阶段限一次，选择一名角色，令其弃置所有手牌，然后摸X张牌。X为你当前手牌数。',
+    [':zhiheng_s'] = '出牌阶段限一次，你可以选择一名角色，令其弃置所有手牌，然后摸X张牌（X为你当前手牌数）。',
     ['$zhiheng_s1'] = '容我三思。',
     ['$zhiheng_s2'] = '且慢。',
     ['~sunquan_s'] = '父亲，大哥，仲谋愧矣……',
@@ -609,7 +609,6 @@ sgs.LoadTranslationTable({
     ['$qixi_s1'] = '你用不了这么多了！',
     ['$qixi_s2'] = '弟兄们，准备动手！',
     ['$qixi_s3'] = '接招吧！',
-    ['$qixi_s4'] = '你的牌太多了！',
     ['~ganning_s'] = '别管我……继续杀……',
 
     -- 赵云
@@ -643,7 +642,7 @@ sgs.LoadTranslationTable({
     [':qianxun_s'] = '锁定技，你不能被选择为【顺手牵羊】/【乐不思蜀】/【兵粮寸断】的目标。',
 
     ['lianying_s'] = '连营',
-    [':lianying_s'] = '锁定技，每当你失去手牌后，若手牌数不足2张，将手牌补至2张。',
+    [':lianying_s'] = '每当你失去手牌后，若你的手牌数不足2张，你可以将手牌补至2张。',
 
     ['$qianxun_s1'] = '儒生脱尘，不为贪逸淫乐之事。',
     ['$qianxun_s2'] = '谦谦君子，不饮盗泉之水。',

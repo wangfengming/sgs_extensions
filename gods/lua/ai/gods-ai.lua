@@ -19,9 +19,9 @@ sgs.ai_skill_use_func['#huoqiu'] = function(card, use, self)
     end
     use.card = card
 end
-sgs.ai_use_value['huoqiu'] = 10
-sgs.ai_use_priority['huoqiu'] = 10
-sgs.ai_card_intention['huoqiu'] = 80
+sgs.ai_use_value.huoqiu = 10
+sgs.ai_use_priority.huoqiu = 10
+sgs.ai_card_intention.huoqiu = 80
 sgs.dynamic_value.damage_card['#huoqiu'] = true
 
 -- 火盾
@@ -42,9 +42,9 @@ end
 table.insert(sgs.ai_damage_effect, shengdun_damage_effect)
 
 -- 好学
-sgs.ai_skill_choice['haoxue'] = function(self, choices, data)
+sgs.ai_skill_choice.haoxue = function(self, choices, data)
     local choice_table = choices:split('+')
-    local black_table = {
+    local blacklist_table = {
         'benghuai',
         'baoling',
         'shiyong',
@@ -69,11 +69,10 @@ sgs.ai_skill_choice['haoxue'] = function(self, choices, data)
         'shenli',
     }
     for _, choice in ipairs(choice_table) do
-        if not table.contains(black_table, choice) then
+        if not table.contains(blacklist_table, choice) then
             return choice
         end
     end
-    return choice_table[1]
 end
 
 -- 制衡
@@ -133,9 +132,9 @@ sgs.ai_skill_use_func['#zhiheng_s'] = function(card, use, self)
     end
     use.card = card
 end
-sgs.ai_use_value['zhiheng_s'] = 8.5
-sgs.ai_use_priority['zhiheng_s'] = 4
-sgs.ai_card_intention['zhiheng_s'] = function(self, card, from, tos, source)
+sgs.ai_use_value.zhiheng_s = 8.5
+sgs.ai_use_priority.zhiheng_s = 4
+sgs.ai_card_intention.zhiheng_s = function(self, card, from, tos, source)
     local handcardNum = from:getHandcardNum()
     for _, to in ipairs(tos) do
         local diff = getDiff(to, handcardNum)
@@ -148,22 +147,22 @@ sgs.ai_card_intention['zhiheng_s'] = function(self, card, from, tos, source)
 end
 
 -- 奇袭
-sgs.ai_skill_playerchosen['qixi_s'] = function(self, targets)
-    local target_table = sgs.QList2Table(targets)
+sgs.ai_skill_playerchosen.qixi_s = function(self, targets)
     local dismantlement = sgs.Sanguosha:cloneCard('dismantlement', sgs.Card_NoSuit, 0)
     dismantlement:setSkillName('qixi_s')
     local dummy_use = {
         isDummy = true,
         to = sgs.SPlayerList(),
-        current_targets = target_table,
+        current_targets = {},
     }
     self:useCardSnatchOrDismantlement(dismantlement, dummy_use)
     if dummy_use.card and dummy_use.to:length() > 0 then
         return dummy_use.to:first()
     end
+    local target_table = sgs.QList2Table(targets)
     self:sort(target_table)
     for _, p in ipairs(target_table) do
-        if self:isEnemy(p) then
+        if self:isEnemy(p) and p:getCardCount(true, false) > 0 then
             return p
         end
     end
