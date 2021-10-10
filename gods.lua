@@ -147,20 +147,36 @@ zhire = sgs.CreateTriggerSkill({
     end,
 })
 -- 控火
-konghuo = sgs.CreateFilterSkill({
+konghuo = sgs.CreateTriggerSkill({
     name = 'konghuo',
+    frequency = sgs.Skill_Compulsory,
+    events = { sgs.Predamage, sgs.DamageForseen },
+    on_trigger = function(self, event, player, data)
+        local damage = data:toDamage()
+        if damage.nature ~= sgs.DamageStruct_Normal or not player:hasSkill(self:objectName()) then
+            return
+        end
+        local room = player:getRoom()
+        damage.nature = sgs.DamageStruct_Fire
+        data:setValue(damage)
+        room:broadcastSkillInvoke(self:objectName())
+        local log = sgs.LogMessage()
+        log.type = '#KonghuoDamage'
+        log.from = player
+        log.arg = self:objectName()
+        room:sendLog(log)
+    end,
+})
+konghuo_filter = sgs.CreateFilterSkill({
+    name = '#konghuo_filter',
     view_filter = function(_, to_select)
-        return to_select:isKindOf('Slash') and not (to_select:isKindOf('FireSlash') and to_select:isRed())
+        return to_select:isKindOf('Slash')
+            and not to_select:isKindOf('FireSlash')
+            and not to_select:isKindOf('ThunderSlash')
     end,
     view_as = function(self, card)
-        local suit = card:getSuit()
-        if suit == sgs.Card_Spade then
-            suit = sgs.Card_Heart
-        elseif suit == sgs.Card_Club then
-            suit = sgs.Card_Diamond
-        end
-        local fireSlash = sgs.Sanguosha:cloneCard('fire_slash', suit, card:getNumber())
-        fireSlash:setSkillName(self:objectName())
+        local fireSlash = sgs.Sanguosha:cloneCard('fire_slash', card:getSuit(), card:getNumber())
+        fireSlash:setSkillName(konghuo:objectName())
         local wrapped = sgs.Sanguosha:getWrappedCard(card:getId())
         wrapped:takeOver(fireSlash)
         return wrapped
@@ -223,36 +239,30 @@ huodun = CreateDun({
         return damage.nature == sgs.DamageStruct_Fire
     end
 })
--- 圣盾
-shengdun = CreateDun({
-    name = 'shengdun',
-    count = 2,
-    priority = -3,
-})
--- 千锤百炼
-qianchuibailian = sgs.CreateTriggerSkill({
-    name = 'qianchuibailian',
+-- 锤炼
+chuilian = sgs.CreateTriggerSkill({
+    name = 'chuilian',
     frequency = sgs.Skill_Wake,
     events = { sgs.HpChanged, sgs.EnterDying },
     priority = -1,
     on_trigger = function(self, event, player, data)
         if not player:isAlive()
             or not player:hasSkill(self:objectName())
-            or player:getMark('qianchuibailian') > 0
+            or player:getMark('chuilian') > 0
             or player:getHp() > 1 then
             return
         end
         local room = player:getRoom()
         room:broadcastSkillInvoke(self:objectName())
         room:notifySkillInvoked(player, self:objectName())
-        room:setPlayerMark(player, 'qianchuibailian', 1)
+        room:setPlayerMark(player, 'chuilian', 1)
+        sendWakeLog(player, self:objectName())
         local recover = sgs.RecoverStruct()
-        recover.recover = 2
+        recover.recover = 1
         recover.who = player
         room:recover(player, recover)
-        sendWakeLog(player, self:objectName())
         room:changeMaxHpForAwakenSkill(player, 0)
-        room:acquireSkill(player, 'shengdun')
+        room:acquireSkill(player, 'huodun')
         return false
     end,
 })
@@ -510,8 +520,8 @@ paoxiao_count = sgs.CreateTargetModSkill({
     end
 })
 local skills = sgs.SkillList()
-if not sgs.Sanguosha:getSkill('shengdun') then
-    skills:append(shengdun)
+if not sgs.Sanguosha:getSkill('huodun') then
+    skills:append(huodun)
 end
 sgs.Sanguosha:addSkills(skills)
 
@@ -519,9 +529,10 @@ huoshen:addSkill(huozhong)
 huoshen:addSkill(huoqiu)
 huoshen:addSkill(zhire)
 huozi:addSkill(konghuo)
-huozi:addSkill(huodun)
-huozi:addSkill(qianchuibailian)
-huozi:addRelateSkill('shengdun')
+huozi:addSkill(konghuo_filter)
+extension:insertRelatedSkills('konghuo', '#konghuo_filter')
+huozi:addSkill(chuilian)
+huozi:addRelateSkill('huodun')
 xueshen:addSkill(haoxue)
 
 sunquan_s:addSkill(zhiheng_s)
@@ -536,6 +547,9 @@ extension:insertRelatedSkills('paoxiao_s', '#paoxiao_count')
 
 sgs.LoadTranslationTable({
     ['gods'] = '众神',
+
+    ['#Wake'] = '%from 的 “%arg”觉醒！',
+    ['#Log'] = '>>> [DEBUG] %arg',
 
     -- 火神
     ['#huoshen'] = '火神',
@@ -560,24 +574,18 @@ sgs.LoadTranslationTable({
     ['huozi'] = '火之子',
 
     ['konghuo'] = '控火',
-    [':konghuo'] = '锁定技，你的【杀】视为红色【火杀】（♠视为♥、♣视为♦）。',
+    [':konghuo'] = '锁定技，你的普通【杀】视为【火杀】。你造成或受到的无属性伤害视为火焰伤害。',
+    ['#KonghuoDamage'] = '%from 的 “%arg”触发，[<font color="yellow"><b>无属性</b></font>]伤害视为[<font color="yellow"><b>火属性</b></font>]伤害！',
+
+    ['chuilian'] = '锤炼',
+    [':chuilian'] = '觉醒技，当你的体力值为1或以下时，你恢复1点体力，然后获得技能<b>“火盾”</b>',
 
     ['huodun'] = '火盾',
     [':huodun'] = '锁定技，你每个回合受到的火焰伤害最多为1点。',
     ['@huodun'] = '火盾',
 
-    ['shengdun'] = '圣盾',
-    [':shengdun'] = '锁定技，你每个回合受到的伤害最多为2点。',
-    ['@shengdun'] = '圣盾',
-
     ['#DunTrigger'] = '%from 的 “%arg”被触发，本次受到伤害为 %arg2 点',
     ['#DunAvoid'] = '%from 的 “%arg”被触发，免疫本次伤害',
-
-    ['qianchuibailian'] = '千锤百炼',
-    [':qianchuibailian'] = '觉醒技，当你的体力值为1或1以下时，你恢复2点体力，然后获得技能<b>“圣盾”</b>',
-
-    ['#Wake'] = '%from 的 “%arg”觉醒！',
-    ['#Log'] = '>>> [DEBUG] %arg',
 
     -- 学神
     ['#xueshen'] = '三好学生',

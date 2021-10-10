@@ -26,20 +26,20 @@ sgs.dynamic_value.damage_card['#huoqiu'] = true
 
 -- 火盾
 function huodun_damage_effect(self, to, nature, from)
-    if to:getMark('@huodun') > 0 and to:hasSkill('huodun') and nature == sgs.DamageStruct_Fire then
+    if not to or to:getMark('@huodun') == 0 or not to:hasSkill('huodun') then
+        return true
+    end
+    if nature == sgs.DamageStruct_Fire then
         return false
+    end
+    if nature == sgs.DamageStruct_Normal then
+        if to:hasSkill('konghuo') or from and from:hasSkill('konghuo') then
+            return false
+        end
     end
     return true
 end
 table.insert(sgs.ai_damage_effect, huodun_damage_effect)
--- 圣盾
-function shengdun_damage_effect(self, to, nature, from)
-    if to:getMark('@shengdun') > 1 and to:hasSkill('shengdun') then
-        return false
-    end
-    return true
-end
-table.insert(sgs.ai_damage_effect, shengdun_damage_effect)
 
 -- 好学
 sgs.ai_skill_choice.haoxue = function(self, choices, data)
