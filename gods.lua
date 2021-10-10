@@ -328,45 +328,47 @@ zhiheng_s = CreateViewAsSkill({
     name = 'zhiheng_s',
     card = zhiheng_sCard,
 })
+function getUseOrRespondCard(event, data)
+    if event == sgs.CardUsed then
+        local use = data:toCardUse()
+        return use.card
+    elseif event == sgs.CardResponded then
+        local resp = data:toCardResponse()
+        return resp.m_card
+    end
+end
 -- 奇袭
 qixi_s = sgs.CreateTriggerSkill({
     name = 'qixi_s',
-    frequency = sgs.Skill_Compulsory,
-    events = { sgs.CardsMoveOneTime },
+    frequency = sgs.Skill_Frequent,
+    events = { sgs.CardUsed, sgs.CardResponded },
     on_trigger = function(self, event, player, data)
         local room = player:getRoom()
-        local move = data:toMoveOneTime()
-        if not move.from or move.from:objectName() ~= player:objectName() then
+        local card = getUseOrRespondCard(event, data)
+        if not card
+            or (card:getHandlingMethod() ~= sgs.Card_MethodUse and card:getHandlingMethod() ~= sgs.Card_MethodResponse)
+            or not card:isBlack() then
             return
         end
-        if move.to
-            and move.to:objectName() == player:objectName()
-            and move.to_place == sgs.Player_PlaceEquip then
-            return
-        end
-        for i = 0, move.card_ids:length() - 1 do
-            local card_id = move.card_ids:at(i)
-            local from_place = move.from_places:at(i)
-            local card = sgs.Sanguosha:getCard(card_id)
-            if from_place == sgs.Player_PlaceHand and card:isBlack() then
-                local targets = sgs.SPlayerList()
-                for _, p in sgs.qlist(room:getOtherPlayers(player)) do
-                    if p:getCardCount(true, true) > 0 then
-                        targets:append(p)
-                    end
-                end
-                local target = room:askForPlayerChosen(player, targets, self:objectName(), '@dummy-dismantlement', true)
-                if target then
-                    local dismantlement = sgs.Sanguosha:cloneCard('dismantlement', sgs.Card_NoSuit, 0)
-                    dismantlement:setSkillName(self:objectName())
-                    local use = sgs.CardUseStruct()
-                    use.from = player
-                    use.to:append(target)
-                    use.card = dismantlement
-                    room:useCard(use)
-                end
+        local targets = sgs.SPlayerList()
+        for _, p in sgs.qlist(room:getOtherPlayers(player)) do
+            if p:getCardCount(true, true) > 0 then
+                targets:append(p)
             end
         end
+        local target = targets:length() > 0
+            and room:askForPlayerChosen(player, targets, self:objectName(), '@dummy-dismantlement', true)
+        if not target then
+            return
+        end
+        room:broadcastSkillInvoke(self:objectName())
+        local dismantlement = sgs.Sanguosha:cloneCard('dismantlement', sgs.Card_NoSuit, 0)
+        dismantlement:setSkillName(self:objectName())
+        local use = sgs.CardUseStruct()
+        use.from = player
+        use.to:append(target)
+        use.card = dismantlement
+        room:useCard(use)
     end
 })
 -- 龙胆
@@ -478,8 +480,7 @@ lianying_s = sgs.CreateTriggerSkill({
             and move.from:objectName() == player:objectName()
             and move.from_places:contains(sgs.Player_PlaceHand) then
             local handcardNum = player:getHandcardNum()
-            if handcardNum < 2
-                and room:askForSkillInvoke(player, self:objectName()) then
+            if handcardNum < 2 and room:askForSkillInvoke(player, self:objectName()) then
                 room:broadcastSkillInvoke(self:objectName())
                 player:drawCards(2 - handcardNum, self:objectName())
             end
@@ -493,18 +494,13 @@ paoxiao_s = sgs.CreateTriggerSkill({
     events = { sgs.CardUsed, sgs.CardResponded },
     on_trigger = function(self, event, player, data)
         local room = player:getRoom()
-        local card
-        if event == sgs.CardUsed then
-            local use = data:toCardUse()
-            card = use.card
-        else
-            local resp = data:toCardResponse()
-            card = resp.m_card
+        local card = getUseOrRespondCard(event, data)
+        if not card
+            or (card:getHandlingMethod() ~= sgs.Card_MethodUse and card:getHandlingMethod() ~= sgs.Card_MethodResponse)
+            or not card:isKindOf('Slash') then
+            return
         end
-        if card
-            and (card:getHandlingMethod() == sgs.Card_MethodUse or card:getHandlingMethod() == sgs.Card_MethodResponse)
-            and card:isKindOf('Slash')
-            and room:askForSkillInvoke(player, self:objectName()) then
+        if room:askForSkillInvoke(player, self:objectName()) then
             room:broadcastSkillInvoke(self:objectName())
             player:drawCards(1, self:objectName())
         end
@@ -612,7 +608,7 @@ sgs.LoadTranslationTable({
     ['ganning_s'] = '甘宁',
 
     ['qixi_s'] = '奇袭',
-    [':qixi_s'] = '每当你失去一张黑色手牌后，你可以视为使用一张【过河拆桥】。',
+    [':qixi_s'] = '每当你使用或打出一张黑色牌后，你可以视为使用一张无花色的【过河拆桥】。',
     ['@dummy-dismantlement'] = '请选择你使用【过河拆桥】的目标角色',
     ['$qixi_s1'] = '你用不了这么多了！',
     ['$qixi_s2'] = '弟兄们，准备动手！',
