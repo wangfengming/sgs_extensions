@@ -35,81 +35,88 @@ function sendLog(room, arg)
     room:sendLog(log)
 end
 
--- 火种
-huozhong = sgs.CreateTriggerSkill({
-    name = 'huozhong',
-    frequency = sgs.Skill_Compulsory,
-    events = { sgs.EventPhaseStart },
-    on_trigger = function(self, _, player)
-        local can_trigger = player:isAlive()
-            and player:hasSkill(self:objectName())
-            and player:getPhase() == sgs.Player_Start
-        if not can_trigger then
-            return
-        end
-        local count = 2 + getExtraHuozhong(player)
-        player:gainMark('@huozhong', count)
+function getUseOrRespondCard(event, data)
+    if event == sgs.CardUsed then
+        local use = data:toCardUse()
+        return use.card
+    elseif event == sgs.CardResponded then
+        local resp = data:toCardResponse()
+        return resp.m_card
     end
-})
--- 火种额外获得标记数
-function getExtraHuozhong(player)
-    return math.floor(player:getMark('@huoqiu') / 4)
 end
--- 火球术额外伤害次数
-function getExtraHuoqiu(player)
-    if not player:hasSkill(huozhong:objectName()) then
-        return 0
-    end
-    return math.floor(player:getMark('@huoqiu') / 4)
-end
--- 火球卡牌
+
+-- 火球
 huoqiuCard = sgs.CreateSkillCard({
     name = 'huoqiu',
     on_effect = function(self, effect)
         local from = effect.from
         local to = effect.to
         local room = to:getRoom()
-        from:loseMark('@huozhong', 2)
         local judge = CreateJudge({
             pattern = '.|red',
             reason = self:objectName(),
-            who = to,
+            who = from,
+            good = true,
         })
         room:judge(judge)
-        if judge:isBad() then
+        if judge:isGood() then
             local damage = CreateDamage({
                 damage = 1,
                 from = from,
                 to = to,
                 nature = sgs.DamageStruct_Fire,
             })
-            local count = 1 + getExtraHuoqiu(from)
-            if count > 1 then
-                local log = sgs.LogMessage()
-                log.type = '#HuoQiuDamage'
-                log.arg = huozhong:objectName()
-                log.arg2 = ('%d'):format(count - 1)
-                room:sendLog(log)
-            end
-            for i = 1, count do
-                room:damage(damage)
-            end
-        elseif from:hasSkill(huozhong:objectName()) then
-            from:gainMark('@huoqiu')
+            room:damage(damage)
+        else
+            from:drawCards(1, self:objectName())
         end
     end,
 })
--- 火球
 huoqiu = CreateViewAsSkill({
     name = 'huoqiu',
     card = huoqiuCard,
-    markName = '@huozhong',
-    mark = 2,
+    n = 1,
 })
--- 炙热
-zhire = sgs.CreateTriggerSkill({
-    name = 'zhire',
-    frequency = sgs.Skill_Compulsory,
+-- 炎爆
+yanbaoCard = sgs.CreateSkillCard({
+    name = 'yanbao',
+    on_effect = function(self, effect)
+        local from = effect.from
+        local to = effect.to
+        local room = to:getRoom()
+        local judge = CreateJudge({
+            pattern = '.|red',
+            reason = self:objectName(),
+            who = from,
+            good = true,
+        })
+        room:judge(judge)
+        if judge:isGood() then
+            local damage = CreateDamage({
+                damage = 1,
+                from = from,
+                to = to,
+                nature = sgs.DamageStruct_Fire,
+            })
+            room:damage(damage)
+            if judge.card:getSuit() == sgs.Card_Diamond then
+                room:damage(damage)
+            end
+        else
+            from:drawCards(1, self:objectName())
+        end
+    end,
+})
+yanbao = CreateViewAsSkill({
+    name = 'yanbao',
+    card = yanbaoCard,
+    n = 1,
+    useTimes = 2,
+})
+-- 火种
+huozhong = sgs.CreateTriggerSkill({
+    name = 'huozhong',
+    frequency = sgs.Skill_Wake,
     events = { sgs.DamageCaused, sgs.Damage },
     on_trigger = function(self, event, player, data)
         local damage = data:toDamage()
@@ -119,29 +126,25 @@ zhire = sgs.CreateTriggerSkill({
         end
         local room = player:getRoom()
         if event == sgs.DamageCaused then
-            if damage.nature == sgs.DamageStruct_Fire then
-                local count = from:getMark('@zhire')
-                if count > 0 then
-                    damage.damage = damage.damage + count
-                    data:setValue(damage)
-                    room:broadcastSkillInvoke(self:objectName())
-                    local log = sgs.LogMessage()
-                    log.type = '#ZhireDamage'
-                    log.arg = self:objectName()
-                    log.arg2 = ('%d'):format(count)
-                    room:sendLog(log)
-                end
+            if damage.nature == sgs.DamageStruct_Fire and from:getMark('@huozhong') > 0 then
+                damage.damage = damage.damage + 1
+                data:setValue(damage)
+                room:broadcastSkillInvoke(self:objectName())
+                local log = sgs.LogMessage()
+                log.type = '#HuoZhongDamage'
+                log.arg = self:objectName()
+                room:sendLog(log)
             end
         elseif event == sgs.Damage then
-            if damage.card and damage.card:isKindOf('FireSlash') then
-                local count = player:getMark('#zhire') + 1
-                if count == 1 then
-                    room:setPlayerMark(player, '#zhire', 0)
-                    from:gainMark('@zhire')
-                    room:broadcastSkillInvoke(self:objectName())
-                else
-                    room:setPlayerMark(player, '#zhire', count)
-                end
+            if damage.card and damage.card:isKindOf('FireSlash') and player:getMark(self:objectName()) == 0 then
+                from:gainMark('@huozhong')
+                room:broadcastSkillInvoke(self:objectName())
+                room:notifySkillInvoked(player, self:objectName())
+                room:setPlayerMark(player, self:objectName(), 1)
+                sendWakeLog(player, self:objectName())
+                room:changeMaxHpForAwakenSkill(player, 0)
+                room:detachSkillFromPlayer(player, 'huoqiu')
+                room:acquireSkill(player, 'yanbao')
             end
         end
     end,
@@ -180,6 +183,33 @@ konghuo_filter = sgs.CreateFilterSkill({
         local wrapped = sgs.Sanguosha:getWrappedCard(card:getId())
         wrapped:takeOver(fireSlash)
         return wrapped
+    end,
+})
+-- 锤炼
+chuilian = sgs.CreateTriggerSkill({
+    name = 'chuilian',
+    frequency = sgs.Skill_Wake,
+    events = { sgs.HpChanged, sgs.EnterDying },
+    priority = -1,
+    on_trigger = function(self, event, player, data)
+        if not player:isAlive()
+            or not player:hasSkill(self:objectName())
+            or player:getMark(self:objectName()) > 0
+            or player:getHp() > 1 then
+            return
+        end
+        local room = player:getRoom()
+        room:broadcastSkillInvoke(self:objectName())
+        room:notifySkillInvoked(player, self:objectName())
+        room:setPlayerMark(player, self:objectName(), 1)
+        sendWakeLog(player, self:objectName())
+        local recover = sgs.RecoverStruct()
+        recover.recover = 1
+        recover.who = player
+        room:recover(player, recover)
+        room:changeMaxHpForAwakenSkill(player, 0)
+        room:acquireSkill(player, 'huodun')
+        return false
     end,
 })
 -- 盾
@@ -234,37 +264,10 @@ end
 huodun = CreateDun({
     name = 'huodun',
     count = 1,
-    priority = -2,
+    priority = -1,
     can_trigger = function(_, damage)
         return damage.nature == sgs.DamageStruct_Fire
     end
-})
--- 锤炼
-chuilian = sgs.CreateTriggerSkill({
-    name = 'chuilian',
-    frequency = sgs.Skill_Wake,
-    events = { sgs.HpChanged, sgs.EnterDying },
-    priority = -1,
-    on_trigger = function(self, event, player, data)
-        if not player:isAlive()
-            or not player:hasSkill(self:objectName())
-            or player:getMark('chuilian') > 0
-            or player:getHp() > 1 then
-            return
-        end
-        local room = player:getRoom()
-        room:broadcastSkillInvoke(self:objectName())
-        room:notifySkillInvoked(player, self:objectName())
-        room:setPlayerMark(player, 'chuilian', 1)
-        sendWakeLog(player, self:objectName())
-        local recover = sgs.RecoverStruct()
-        recover.recover = 1
-        recover.who = player
-        room:recover(player, recover)
-        room:changeMaxHpForAwakenSkill(player, 0)
-        room:acquireSkill(player, 'huodun')
-        return false
-    end,
 })
 -- 好学
 haoxue = sgs.CreateTriggerSkill({
@@ -305,7 +308,7 @@ haoxue = sgs.CreateTriggerSkill({
     end
 })
 
--- 制衡卡牌
+-- 制衡
 zhiheng_sCard = sgs.CreateSkillCard({
     name = 'zhiheng_s',
     filter = function(self, targets, to_select, player)
@@ -323,20 +326,10 @@ zhiheng_sCard = sgs.CreateSkillCard({
         end
     end,
 })
--- 制衡
 zhiheng_s = CreateViewAsSkill({
     name = 'zhiheng_s',
     card = zhiheng_sCard,
 })
-function getUseOrRespondCard(event, data)
-    if event == sgs.CardUsed then
-        local use = data:toCardUse()
-        return use.card
-    elseif event == sgs.CardResponded then
-        local resp = data:toCardResponse()
-        return resp.m_card
-    end
-end
 -- 奇袭
 qixi_s = sgs.CreateTriggerSkill({
     name = 'qixi_s',
@@ -515,32 +508,42 @@ paoxiao_count = sgs.CreateTargetModSkill({
         return 0
     end
 })
-local skills = sgs.SkillList()
-if not sgs.Sanguosha:getSkill('huodun') then
-    skills:append(huodun)
-end
-sgs.Sanguosha:addSkills(skills)
 
-huoshen:addSkill(huozhong)
-huoshen:addSkill(huoqiu)
-huoshen:addSkill(zhire)
-huozi:addSkill(konghuo)
+-- 添加技能
+AddGlobalSkills({
+    yanbao = yanbao,
+    huodun = huodun,
+})
+
+-- 火神
+huoshen:addSkill(huoqiu) -- 火球
+huoshen:addRelateSkill('yanbao') -- 炎爆
+huoshen:addSkill(huozhong) -- 火种
+-- 火之子
+huozi:addSkill(konghuo) -- 控火
 huozi:addSkill(konghuo_filter)
 extension:insertRelatedSkills('konghuo', '#konghuo_filter')
-huozi:addSkill(chuilian)
-huozi:addRelateSkill('huodun')
-xueshen:addSkill(haoxue)
+huozi:addSkill(chuilian) -- 锤炼
+huozi:addRelateSkill('huodun') -- 火盾
+-- 学神
+xueshen:addSkill(haoxue) -- 好学
 
+-- 孙权
 sunquan_s:addSkill(zhiheng_s)
 sunquan_s:addSkill('jiuyuan')
+-- 甘宁
 ganning_s:addSkill(qixi_s)
+-- 赵云
 zhaoyun_s:addSkill(longdan_s)
+-- 陆逊
 luxun_s:addSkill(qianxun_s)
 luxun_s:addSkill(lianying_s)
+-- 张飞
 zhangfei_s:addSkill(paoxiao_s)
 zhangfei_s:addSkill(paoxiao_count)
 extension:insertRelatedSkills('paoxiao_s', '#paoxiao_count')
 
+-- 翻译
 sgs.LoadTranslationTable({
     ['gods'] = '众神',
 
@@ -551,19 +554,17 @@ sgs.LoadTranslationTable({
     ['#huoshen'] = '火神',
     ['huoshen'] = '火神',
 
+    ['huoqiu'] = '火球',
+    [':huoqiu'] = '出牌阶段限一次，你可以弃置一张牌，并选择一名其他角色进行判定：若结果为红色，则你对其造成1点火焰伤害；若结果为黑色，则你摸一张牌。',
+
+    ['yanbao'] = '炎爆',
+    [':yanbao'] = '<font color="green"><b>出牌阶段限两次，</b></font>你可以弃置一张牌，并选择一名其他角色进行判定：若结果为♥，则你对其造成1点火焰伤害；若结果为♦，则你对其造成2次1点火焰伤害；若结果为黑色，则你摸一张牌。',
+
     ['huozhong'] = '火种',
-    [':huozhong'] = '锁定技，回合开始时，获得2枚<b>“火种”</b>标记。<br/>“火球术”每失败4次，回合开始时获得<b>“火种”</b>标记+1，“火球术”造成伤害的次数永久+1',
+    [':huozhong'] = '觉醒技，锁定技，当你首次使用火杀造成伤害后，你失去技能<b>“火球”</b>，并获得技能<b>“炎爆”</b>，然后你的火焰伤害永久+1',
     ['@huozhong'] = '火种',
-
-    ['huoqiu'] = '火球术',
-    [':huoqiu'] = '出牌阶段，可以消耗2枚<b>“火种”</b>标记，选择一名其他角色进行判定，若为红色，则你对其造成1次1点火焰伤害。',
-    ['@huoqiu'] = '火球',
-    ['#HuoQiuDamage'] = '“%arg”效果被触发，造成火焰伤害 +%arg2 次',
-
-    ['zhire'] = '炙热',
-    [':zhire'] = '锁定技，每当你使用火杀造成1次伤害，你的火焰伤害永久+1。',
-    ['@zhire'] = '炙热',
-    ['#ZhireDamage'] = '“%arg”效果被触发，造成火焰伤害 +%arg2 点',
+    ['#HuoZhongDamage'] = '“%arg”效果被触发，造成火焰伤害 +1 点',
+    ['~huoshen'] = '火……都是火……',
 
     -- 火之子
     ['#huozi'] = '火神之子',
@@ -579,9 +580,9 @@ sgs.LoadTranslationTable({
     ['huodun'] = '火盾',
     [':huodun'] = '锁定技，你每个回合受到的火焰伤害最多为1点。',
     ['@huodun'] = '火盾',
-
     ['#DunTrigger'] = '%from 的 “%arg”被触发，本次受到伤害为 %arg2 点',
     ['#DunAvoid'] = '%from 的 “%arg”被触发，免疫本次伤害',
+    ['~huozi'] = '熄灭了',
 
     -- 学神
     ['#xueshen'] = '三好学生',

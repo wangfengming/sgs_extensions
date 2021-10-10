@@ -2,9 +2,18 @@ function CreateViewAsSkill(spec)
     return sgs.CreateViewAsSkill({
         name = spec.name,
         n = spec.n or 0,
-        view_as = spec.view_as or function(self)
+        view_filter = spec.n ~= nil and function(self, selected, to_select)
+            return #selected < spec.n
+        end or nil,
+        view_as = spec.view_as or function(self, cards)
+            if spec.n ~= nil and #cards < spec.n then
+                return
+            end
             local vsCard = spec.card:clone()
             vsCard:setSkillName(self:objectName())
+            for _, card in ipairs(cards) do
+                vsCard:addSubcard(card:getId())
+            end
             return vsCard
         end,
         enabled_at_play = spec.enabled_at_play or function(self, player)
@@ -40,4 +49,13 @@ function CreateDamage(spec)
     damage.to = spec.to
     damage.nature = spec.nature
     return damage
+end
+function AddGlobalSkills(stable)
+    local skills = sgs.SkillList()
+    for sn, s in pairs(stable) do
+        if not sgs.Sanguosha:getSkill(sn) then
+            skills:append(s)
+        end
+    end
+    sgs.Sanguosha:addSkills(skills)
 end
