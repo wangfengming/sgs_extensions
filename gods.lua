@@ -6,7 +6,7 @@ huoshen = sgs.General(extension, 'huoshen', 'god', 4, false)
 -- 火之子
 huozi = sgs.General(extension, 'huozi', 'god', 4)
 -- 学神
-xueshen = sgs.General(extension, 'xueshen', 'god', 5)
+xueshen = sgs.General(extension, 'xueshen', 'god', 4)
 
 -- 孙权
 sunquan_s = sgs.General(extension, 'sunquan_s$', 'wu', 4)
