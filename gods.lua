@@ -503,7 +503,7 @@ paoxiao_count = sgs.CreateTargetModSkill({
     name = '#paoxiao_count',
     residue_func = function(self, from, card)
         if from:hasSkill(paoxiao_s:objectName()) then
-            return 1
+            return 2
         end
         return 0
     end
@@ -633,7 +633,7 @@ sgs.LoadTranslationTable({
     ['zhangfei_s'] = '张飞',
 
     ['paoxiao_s'] = '咆哮',
-    [':paoxiao_s'] = '出牌阶段，你可以额外使用一张【杀】；每当你使用或打出一张【杀】时，你可以摸一张牌。',
+    [':paoxiao_s'] = '出牌阶段，你可以额外使用2张【杀】；每当你使用或打出一张【杀】时，你可以摸一张牌。',
     ['$paoxiao_s1'] = '喝啊~~~',
     ['$paoxiao_s2'] = '今必斩汝马下！',
     ['$paoxiao_s3'] = '燕人张飞在此！',
