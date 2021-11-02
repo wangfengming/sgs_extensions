@@ -7,6 +7,8 @@ huoshen = sgs.General(extension, 'huoshen', 'god', 4, false)
 huozi = sgs.General(extension, 'huozi', 'god', 4)
 -- 学神
 xueshen = sgs.General(extension, 'xueshen', 'god', 4)
+-- 战神
+zhanshen = sgs.General(extension, 'zhanshen', 'god', 4, false)
 
 -- 孙权
 sunquan_s = sgs.General(extension, 'sunquan_s$', 'wu', 4)
@@ -33,6 +35,20 @@ function sendLog(room, arg)
     log.type = '#Log'
     log.arg = arg
     room:sendLog(log)
+end
+
+function max(a, b)
+    if a < b then
+        return b
+    end
+    return a
+end
+
+function min(a, b)
+    if a > b then
+        return b
+    end
+    return a
 end
 
 function getUseOrRespondCard(event, data)
@@ -307,6 +323,56 @@ haoxue = sgs.CreateTriggerSkill({
         room:acquireSkill(player, choice)
     end
 })
+-- 战
+zhan = sgs.CreateTriggerSkill({
+    name = 'zhan',
+    frequency = sgs.Skill_Compulsory,
+    events = { sgs.Damage, sgs.Damaged },
+    on_trigger = function(self, event, player, data)
+        local damage = data:toDamage()
+        if damage.damage <= 0 then
+            return
+        end
+        local room = player:getRoom()
+        for i = 1, damage.damage do
+            local card_ids = room:getNCards(1, false)
+            local move = sgs.CardsMoveStruct()
+            move.card_ids = card_ids
+            move.to = player
+            move.to_player_name = player:objectName()
+            move.to_place = sgs.Player_PlaceTable
+            move.reason = sgs.CardMoveReason(
+                sgs.CardMoveReason_S_REASON_TURNOVER,
+                player:objectName(),
+                self:objectName(),
+                ''
+            )
+            room:broadcastSkillInvoke(self:objectName())
+            room:notifySkillInvoked(player, self:objectName())
+            room:moveCardsAtomic(move, true);
+            room:getThread():delay()
+            for _, card_id in sgs.qlist(card_ids) do
+                local card = sgs.Sanguosha:getCard(card_id)
+                local draw_reason = sgs.CardMoveReason(
+                    sgs.CardMoveReason_S_REASON_DRAW,
+                    player:objectName(),
+                    self:objectName(),
+                    ''
+                )
+                room:obtainCard(player, card, draw_reason)
+                local suit = card:getSuit()
+                if suit == sgs.Card_Heart then
+                    local recover = sgs.RecoverStruct()
+                    recover.recover = 1
+                    recover.who = player
+                    room:recover(player, recover)
+                elseif suit == sgs.Card_Diamond then
+                    room:setPlayerProperty(player, 'maxhp', sgs.QVariant(player:getMaxHp() + 1));
+                end
+            end
+        end
+    end
+})
 
 -- 制衡
 zhiheng_sCard = sgs.CreateSkillCard({
@@ -527,7 +593,8 @@ huozi:addSkill(chuilian) -- 锤炼
 huozi:addRelateSkill('huodun') -- 火盾
 -- 学神
 xueshen:addSkill(haoxue) -- 好学
-
+-- 战神
+zhanshen:addSkill(zhan) -- 战
 -- 孙权
 sunquan_s:addSkill(zhiheng_s)
 sunquan_s:addSkill('jiuyuan')
@@ -593,6 +660,14 @@ sgs.LoadTranslationTable({
     ['$haoxue1'] = '学而时习之，不亦乐乎。',
     ['$haoxue2'] = '三人行必有我师焉！',
     ['~xueshen'] = '学不动了……',
+
+    -- 战神
+    ['#zhanshen'] = '战争之神',
+    ['zhanshen'] = '战神',
+
+    ['zhan'] = '战',
+    [':zhan'] = '锁定技，每当你造成或受到1点伤害后，你亮出牌堆顶的1张牌并获得之，若此牌为♥你恢复1点体力，若此牌为♦你增加1点体力上限。',
+    ['~zhanshen'] = '虽死犹荣……',
 
     -- 孙权
     ['#sunquan_s'] = '年轻的贤哲',
