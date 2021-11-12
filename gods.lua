@@ -30,6 +30,21 @@ function sendWakeLog(player, name)
     player:getRoom():sendLog(log)
 end
 
+function sendGainMaxHpLog(player, count)
+    local log = sgs.LogMessage()
+    log.type = '#GainMaxHp'
+    log.from = player
+    log.arg = ('%d'):format(count or 1)
+    player:getRoom():sendLog(log)
+end
+
+function gainMaxHp(player, count)
+    count = count or 1
+    local room = player:getRoom()
+    room:setPlayerProperty(player, 'maxhp', sgs.QVariant(player:getMaxHp() + count))
+    sendGainMaxHpLog(player, count)
+end
+
 function sendLog(room, arg)
     local log = sgs.LogMessage()
     log.type = '#Log'
@@ -331,46 +346,37 @@ zhan = sgs.CreateTriggerSkill({
     on_trigger = function(self, event, player, data)
         local damage = data:toDamage()
         if damage.damage <= 0 then
-            return
+            return false
+        end
+        local target
+        if event == sgs.Damage then
+            target = damage.to
+        else
+            target = damage.from
         end
         local room = player:getRoom()
         for i = 1, damage.damage do
-            local card_ids = room:getNCards(1, false)
-            local move = sgs.CardsMoveStruct()
-            move.card_ids = card_ids
-            move.to = player
-            move.to_player_name = player:objectName()
-            move.to_place = sgs.Player_PlaceTable
-            move.reason = sgs.CardMoveReason(
-                sgs.CardMoveReason_S_REASON_TURNOVER,
-                player:objectName(),
-                self:objectName(),
-                ''
-            )
-            room:broadcastSkillInvoke(self:objectName())
-            room:notifySkillInvoked(player, self:objectName())
-            room:moveCardsAtomic(move, true);
-            room:getThread():delay()
-            for _, card_id in sgs.qlist(card_ids) do
-                local card = sgs.Sanguosha:getCard(card_id)
-                local draw_reason = sgs.CardMoveReason(
-                    sgs.CardMoveReason_S_REASON_DRAW,
-                    player:objectName(),
-                    self:objectName(),
-                    ''
-                )
-                room:obtainCard(player, card, draw_reason)
-                local suit = card:getSuit()
-                if suit == sgs.Card_Heart then
-                    local recover = sgs.RecoverStruct()
-                    recover.recover = 1
-                    recover.who = player
-                    room:recover(player, recover)
-                elseif suit == sgs.Card_Diamond then
-                    room:setPlayerProperty(player, 'maxhp', sgs.QVariant(player:getMaxHp() + 1));
-                end
+            if not player:isAlive() then
+                return false
+            end
+            local card_id = room:getNCards(1, false):at(0)
+            local card = sgs.Sanguosha:getCard(card_id)
+            room:obtainCard(player, card, false)
+            if target and target:isAlive() then
+                room:drawCards(target, 1, self:objectName())
+            end
+            room:showCard(player, card_id)
+            local suit = card:getSuit()
+            if suit == sgs.Card_Heart then
+                local recover = sgs.RecoverStruct()
+                recover.recover = 1
+                recover.who = player
+                room:recover(player, recover)
+            elseif suit == sgs.Card_Diamond then
+                gainMaxHp(player)
             end
         end
+        return false
     end
 })
 
@@ -666,7 +672,7 @@ sgs.LoadTranslationTable({
     ['zhanshen'] = '战神',
 
     ['zhan'] = '战',
-    [':zhan'] = '锁定技，每当你造成或受到1点伤害后，你亮出牌堆顶的1张牌并获得之，若此牌为♥你恢复1点体力，若此牌为♦你增加1点体力上限。',
+    [':zhan'] = '锁定技，每当你造成或受到1点伤害后，你与对方各摸一张牌，然后你展示你摸到的牌，若为♥你恢复1点体力，若为♦你增加1点体力上限。',
     ['~zhanshen'] = '虽死犹荣……',
 
     -- 孙权
