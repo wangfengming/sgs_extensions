@@ -312,30 +312,32 @@ haoxue = sgs.CreateTriggerSkill({
             return false
         end
         local room = player:getRoom()
-        local exists_skills = {}
-        for _, skill in sgs.qlist(player:getVisibleSkillList()) do
-            exists_skills[skill:objectName()] = true
-        end
-        local new_skills = {}
-        for _, skill in sgs.qlist(from:getVisibleSkillList()) do
-            if exists_skills[skill:objectName()] == nil then
-                table.insert(new_skills, skill:objectName())
+        for i = 1, damage.damage do
+            local exists_skills = {}
+            for _, skill in sgs.qlist(player:getVisibleSkillList()) do
+                exists_skills[skill:objectName()] = true
             end
+            local new_skills = {}
+            for _, skill in sgs.qlist(from:getVisibleSkillList()) do
+                if exists_skills[skill:objectName()] == nil then
+                    table.insert(new_skills, skill:objectName())
+                end
+            end
+            if #new_skills == 0 then
+                return false
+            end
+            if not player:askForSkillInvoke(self:objectName()) then
+                return false
+            end
+            local choices_str = table.concat(new_skills, '+') .. '+cancel'
+            local choice = room:askForChoice(player, self:objectName(), choices_str)
+            if choice == 'cancel' then
+                return false
+            end
+            room:broadcastSkillInvoke(self:objectName())
+            room:notifySkillInvoked(player, self:objectName())
+            room:acquireSkill(player, choice)
         end
-        if #new_skills == 0 then
-            return false
-        end
-        if not player:askForSkillInvoke(self:objectName()) then
-            return false
-        end
-        local choices_str = table.concat(new_skills, '+') .. '+cancel'
-        local choice = room:askForChoice(player, self:objectName(), choices_str)
-        if choice == 'cancel' then
-            return false
-        end
-        room:broadcastSkillInvoke(self:objectName())
-        room:notifySkillInvoked(player, self:objectName())
-        room:acquireSkill(player, choice)
     end
 })
 -- 战
@@ -662,7 +664,7 @@ sgs.LoadTranslationTable({
     ['xueshen'] = '学神',
 
     ['haoxue'] = '好学',
-    [':haoxue'] = '每当你受到伤害后，你可以获得伤害来源的一个技能。',
+    [':haoxue'] = '每当你受到1点伤害，你可以获得伤害来源的一个技能。',
     ['$haoxue1'] = '学而时习之，不亦乐乎。',
     ['$haoxue2'] = '三人行必有我师焉！',
     ['~xueshen'] = '学不动了……',
