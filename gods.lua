@@ -304,11 +304,19 @@ huodun = CreateDun({
 haoxue = sgs.CreateTriggerSkill({
     name = 'haoxue',
     frequency = sgs.Skill_Frequent,
-    events = { sgs.Damaged },
+    events = { sgs.Damage, sgs.Damaged },
     on_trigger = function(self, event, player, data)
         local damage = data:toDamage()
-        local from = damage.from
-        if not from then
+        if damage.damage <= 0 or damage.from == damage.to then
+            return false
+        end
+        local target
+        if event == sgs.Damage then
+            target = damage.to
+        else
+            target = damage.from
+        end
+        if not target then
             return false
         end
         local room = player:getRoom()
@@ -318,7 +326,7 @@ haoxue = sgs.CreateTriggerSkill({
                 exists_skills[skill:objectName()] = true
             end
             local new_skills = {}
-            for _, skill in sgs.qlist(from:getVisibleSkillList()) do
+            for _, skill in sgs.qlist(target:getVisibleSkillList()) do
                 if exists_skills[skill:objectName()] == nil then
                     table.insert(new_skills, skill:objectName())
                 end
@@ -664,7 +672,7 @@ sgs.LoadTranslationTable({
     ['xueshen'] = '学神',
 
     ['haoxue'] = '好学',
-    [':haoxue'] = '每当你受到1点伤害，你可以获得伤害来源的一个技能。',
+    [':haoxue'] = '每当你造成或受到1点伤害后，你可以获得对方一个技能。',
     ['$haoxue1'] = '学而时习之，不亦乐乎。',
     ['$haoxue2'] = '三人行必有我师焉！',
     ['~xueshen'] = '学不动了……',
