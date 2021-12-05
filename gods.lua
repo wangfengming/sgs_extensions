@@ -9,6 +9,8 @@ huozi = sgs.General(extension, 'huozi', 'god', 4)
 xueshen = sgs.General(extension, 'xueshen', 'god', 4)
 -- 战神
 zhanshen = sgs.General(extension, 'zhanshen', 'god', 4, false)
+-- 武器大师
+wuqidashi = sgs.General(extension, 'wuqidashi', 'god', 4, false)
 
 -- 孙权
 sunquan_s = sgs.General(extension, 'sunquan_s$', 'wu', 4)
@@ -67,7 +69,7 @@ function min(a, b)
 end
 
 function getUseOrRespondCard(event, data)
-    if event == sgs.CardUsed then
+    if event == sgs.CardUsed or event == sgs.PreCardUsed then
         local use = data:toCardUse()
         return use.card
     elseif event == sgs.CardResponded then
@@ -390,6 +392,357 @@ zhan = sgs.CreateTriggerSkill({
     end
 })
 
+-- 连弩
+liannu = sgs.CreateTargetModSkill({
+    name = 'liannu',
+    residue_func = function(self, from, card)
+        if from:hasSkill(self:objectName()) then
+            return 1000
+        end
+        return 0
+    end
+})
+-- 雌雄
+cixiong = sgs.CreateTriggerSkill({
+    name = 'cixiong',
+    events = { sgs.TargetSpecified },
+    on_trigger = function(self, event, player, data)
+        local use = data:toCardUse()
+        if not use.card or not use.card:isKindOf("Slash") then
+            return false
+        end
+        if not use.from:hasSkill(self:objectName()) then
+            return false
+        end
+        local room = player:getRoom()
+        for _, to in sgs.qlist(use.to) do
+            if use.from:isMale() and to:isFemale() or use.from:isFemale() and to:isMale() then
+                if use.from:askForSkillInvoke(self:objectName()) then
+                    room:setEmotion(use.from, 'weapon/double_sword')
+                    local draw_card = false
+                    if not to:canDiscard(to, 'h') then
+                        draw_card = true
+                    else
+                        local prompt = ('double-sword-card:%s'):format(use.from:objectName())
+                        local card = room:askForCard(to, '.', prompt, data)
+                        if not card then
+                            draw_card = true
+                        end
+                    end
+                    if draw_card then
+                        use.from:drawCards(1, self:objectName())
+                    end
+                end
+            end
+        end
+        return false
+    end
+})
+-- 青钢
+qinggang = sgs.CreateTriggerSkill({
+    name = 'qinggang',
+    frequency = sgs.Skill_Compulsory,
+    events = { sgs.TargetSpecified },
+    on_trigger = function(self, event, player, data)
+        local use = data:toCardUse()
+        if not use.card or not use.card:isKindOf("Slash") then
+            return false
+        end
+        if not use.from:hasSkill(self:objectName()) then
+            return false
+        end
+        local do_anim = false
+        local room = player:getRoom()
+        for _, to in sgs.qlist(use.to) do
+            do_anim = do_anim
+                or (to:getArmor() and to:hasArmorEffect(to:getArmor():objectName()))
+                or to:hasSkills('bazhen|linglong|bossmanjia')
+            to:addQinggangTag(use.card)
+        end
+        if do_anim then
+            room:setEmotion(use.from, 'weapon/qinggang_sword');
+        end
+        return false
+    end
+})
+-- 偃月
+yanyue = sgs.CreateTriggerSkill({
+    name = 'yanyue',
+    events = { sgs.SlashMissed },
+    on_trigger = function(self, event, player, data)
+        local effect = data:toSlashEffect()
+        if not effect.from:hasSkill(self:objectName()) then
+            return false
+        end
+        if not effect.to or not effect.to:isAlive() then
+            return false
+        end
+        if not effect.from:canSlash(effect.to, nil, false) then
+            return false
+        end
+        effect.from:setFlags('BladeUse')
+        local room = player:getRoom()
+        local use = room:askForUseSlashTo(effect.from, effect.to, ('blade-slash:%s'):format(effect.to:objectName()), false, true)
+        if not use then
+            effect.from:setFlags('-BladeUse')
+        end
+        return use
+    end
+})
+-- 丈八
+zhangba = sgs.CreateViewAsSkill({
+    name = 'zhangba',
+    n = 2,
+    response_or_use = true,
+    view_filter = function(self, selected, to_select)
+        return #selected < 2 and not to_select:isEquipped()
+    end,
+    view_as = function(self, cards)
+        if #cards ~= 2 then
+            return nil
+        end
+        local slash = sgs.Sanguosha:cloneCard('slash', sgs.Card_SuitToBeDecided, 0)
+        slash:setSkillName(self:objectName())
+        for _, card in ipairs(cards) do
+            slash:addSubcard(card:getId())
+        end
+        return slash
+    end,
+    enabled_at_play = function(self, player)
+        return sgs.Slash_IsAvailable(player)
+    end,
+    enabled_at_response = function(self, player, pattern)
+        return pattern == 'slash'
+    end
+})
+zhangba_emotion = sgs.CreateTriggerSkill({
+    name = '#zhangba_emotion',
+    frequency = sgs.Skill_Compulsory,
+    events = { sgs.PreCardUsed, sgs.CardResponded },
+    on_trigger = function(self, event, player, data)
+        local room = player:getRoom()
+        local card = getUseOrRespondCard(event, data)
+        if card and card:isKindOf('Slash') and card:getSkillName() == zhangba:objectName() then
+            room:setEmotion(player, 'weapon/spear')
+        end
+        return false
+    end
+})
+-- 贯石
+guanshi = sgs.CreateTriggerSkill({
+    name = 'guanshi',
+    events = { sgs.SlashMissed },
+    on_trigger = function(self, event, player, data)
+        local effect = data:toSlashEffect()
+        local room = player:getRoom()
+        if not effect.to or not effect.to:isAlive() then
+            return false
+        end
+        if not effect.from:hasSkill(self:objectName()) then
+            return false
+        end
+        if player:getCardCount() < 2 then
+            return false
+        end
+        local prompt = ('@axe:%s'):format(effect.to:objectName())
+        local card = room:askForCard(player, '@axe', prompt, data, self:objectName())
+        if card then
+            room:setEmotion(player, 'weapon/axe')
+            room:slashResult(effect, nil)
+        end
+        return false
+    end
+})
+-- 方天
+fangtian = sgs.CreateTargetModSkill({
+    name = 'fangtian',
+    extra_target_func = function(self, from, card)
+        if from:hasSkill(self:objectName()) and from:isLastHandCard(card) then
+            return 2
+        end
+        return 0
+    end
+})
+-- 麒麟
+qilin = sgs.CreateTriggerSkill({
+    name = 'qilin',
+    events = { sgs.DamageCaused },
+    on_trigger = function(self, event, player, data)
+        local damage = data:toDamage()
+        if player == nil then
+            return false
+        end
+        if not damage.from or not damage.from:hasSkill(self:objectName()) then
+            return false
+        end
+        if not damage.card or not damage.card:isKindOf('Slash') then
+            return false
+        end
+        if not damage.by_user or damage.chain or damage.transfer then
+            return false
+        end
+        local horses = {}
+        local dhorse = damage.to:getDefensiveHorse()
+        local ohorse = damage.to:getOffensiveHorse()
+        if dhorse and damage.from:canDiscard(damage.to, dhorse:getEffectiveId()) then
+            table.insert(horses, 'dhorse')
+        end
+        if ohorse and damage.from:canDiscard(damage.to, ohorse:getEffectiveId()) then
+            table.insert(horses, 'ohorse')
+        end
+        if #horses == 0 then
+            return false
+        end
+        if not player:askForSkillInvoke(self:objectName(), data) then
+            return false
+        end
+        local room = player:getRoom()
+        room:setEmotion(player, 'weapon/kylin_bow')
+        local choices_str = table.concat(horses, '+')
+        local horse_type = room:askForChoice(player, self:objectName(), choices_str)
+        if horse_type == 'dhorse' then
+            room:throwCard(dhorse, damage.to, damage.from)
+        elseif horse_type == 'ohorse' then
+            room:throwCard(ohorse, damage.to, damage.from)
+        end
+        return false
+    end
+})
+-- 寒冰
+hanbing = sgs.CreateTriggerSkill({
+    name = 'hanbing',
+    events = { sgs.DamageCaused },
+    on_trigger = function(self, event, player, data)
+        local damage = data:toDamage()
+        if player == nil then
+            return false
+        end
+        if not damage.from or not damage.from:hasSkill(self:objectName()) then
+            return false
+        end
+        if not damage.card or not damage.card:isKindOf('Slash') then
+            return false
+        end
+        if not damage.by_user or damage.chain or damage.transfer then
+            return false
+        end
+        if damage.to:isNude() then
+            return false
+        end
+        if not player:askForSkillInvoke(self:objectName(), data) then
+            return false
+        end
+        local room = player:getRoom()
+        room:setEmotion(player, 'weapon/ice_sword')
+        if damage.from:canDiscard(damage.to, 'he') then
+            local card_id = room:askForCardChosen(player, damage.to, 'he', 'ice_sword', false, sgs.Card_MethodDiscard)
+            room:throwCard(sgs.Sanguosha:getCard(card_id), damage.to, damage.from)
+            if damage.from:isAlive() and damage.to:isAlive() and damage.from:canDiscard(damage.to, 'he') then
+                card_id = room:askForCardChosen(player, damage.to, 'he', 'ice_sword', false, sgs.Card_MethodDiscard)
+                room:throwCard(sgs.Sanguosha:getCard(card_id), damage.to, damage.from)
+            end
+        end
+        return true
+    end
+})
+-- 朱雀
+zhuque = sgs.CreateOneCardViewAsSkill({
+    name = 'zhuque',
+    filter_pattern = '%slash',
+    response_or_use = true,
+    view_as = function(self, card)
+        local slash = sgs.Sanguosha:cloneCard('fire_slash', card:getSuit(), card:getNumber())
+        slash:addSubcard(card:getId())
+        slash:setSkillName(self:objectName())
+        return slash
+    end,
+    enabled_at_play = function(self, player)
+        return sgs.Slash_IsAvailable(player)
+    end,
+    enabled_at_response = function(self, player, pattern)
+        return pattern == 'slash' and sgs.Sanguosha:getCurrentCardUseReason() == sgs.CardUseStruct_CARD_USE_REASON_RESPONSE_USE
+    end
+})
+-- 古锭
+guding = sgs.CreateTriggerSkill({
+    name = 'guding',
+    frequency = sgs.Skill_Compulsory,
+    events = { sgs.DamageCaused },
+    on_trigger = function(self, event, player, data)
+        local damage = data:toDamage()
+        if player == nil then
+            return false
+        end
+        if not damage.from or not damage.from:hasSkill(self:objectName()) then
+            return false
+        end
+        if not damage.card or not damage.card:isKindOf('Slash') then
+            return false
+        end
+        if not damage.by_user or damage.chain or damage.transfer then
+            return false
+        end
+        if not damage.to:isKongcheng() then
+            return false
+        end
+
+        local room = player:getRoom()
+        room:setEmotion(player, 'weapon/guding_blade')
+
+        local log = sgs.LogMessage()
+        log.type = '#GudingBladeEffect'
+        log.from = player
+        log.to:append(damage.to)
+        log.arg = ('%d'):format(damage.damage)
+        log.arg2 = ('%d'):format(damage.damage + 1)
+        room:sendLog(log)
+
+        damage.damage = damage.damage + 1
+        data:setValue(damage)
+
+        return false
+    end
+})
+-- 锻造
+duanzao = sgs.CreateOneCardViewAsSkill({
+    name = 'duanzao',
+    response_or_use = true,
+    view_filter = function(self, to_select)
+        local card = to_select
+        local use_reason = sgs.Sanguosha:getCurrentCardUseReason()
+        if use_reason == sgs.CardUseStruct_CARD_USE_REASON_PLAY then
+            return card:isKindOf('Weapon')
+        elseif use_reason == sgs.CardUseStruct_CARD_USE_REASON_RESPONSE
+            or use_reason == sgs.CardUseStruct_CARD_USE_REASON_RESPONSE_USE then
+            local pattern = sgs.Sanguosha:getCurrentCardUsePattern()
+            if pattern == 'iron_chain' then
+                return card:isKindOf('Weapon')
+            end
+        end
+        return false
+    end,
+    enabled_at_play = function(self, player)
+        return true
+    end,
+    enabled_at_response = function(self, player, pattern)
+        return pattern == 'iron_chain'
+    end,
+    view_as = function(self, card)
+        local vs_card = sgs.Sanguosha:cloneCard('iron_chain', card:getSuit(), card:getNumber())
+        vs_card:addSubcard(card:getId())
+        vs_card:setSkillName(self:objectName())
+        return vs_card
+    end
+})
+duanzao_distance = sgs.CreateTargetModSkill({
+    name = '#duanzao_distance',
+    distance_limit_func = function(self, from, card)
+        if from:hasSkill(self:objectName()) then
+            return 5
+        end
+        return 0
+    end
+})
 -- 制衡
 zhiheng_sCard = sgs.CreateSkillCard({
     name = 'zhiheng_s',
@@ -527,7 +880,7 @@ longdan_s = sgs.CreateOneCardViewAsSkill({
             return nil
         end
         local vs_card = sgs.Sanguosha:cloneCard(card_name, card:getSuit(), card:getNumber())
-        vs_card:addSubcard(card)
+        vs_card:addSubcard(card:getId())
         vs_card:setSkillName(self:objectName())
         return vs_card
     end
@@ -611,6 +964,23 @@ huozi:addRelateSkill('huodun') -- 火盾
 xueshen:addSkill(haoxue) -- 好学
 -- 战神
 zhanshen:addSkill(zhan) -- 战
+-- 武器大师
+wuqidashi:addSkill(liannu) -- 连弩
+wuqidashi:addSkill(cixiong) -- 雌雄
+wuqidashi:addSkill(qinggang) -- 青钢
+wuqidashi:addSkill(yanyue) -- 偃月
+wuqidashi:addSkill(zhangba) -- 丈八
+wuqidashi:addSkill(zhangba_emotion)
+extension:insertRelatedSkills('zhangba', '#zhangba_emotion')
+wuqidashi:addSkill(guanshi) -- 贯石
+wuqidashi:addSkill(fangtian) -- 方天
+wuqidashi:addSkill(qilin) -- 麒麟
+wuqidashi:addSkill(hanbing) -- 寒冰
+wuqidashi:addSkill(zhuque) -- 朱雀
+wuqidashi:addSkill(guding) -- 古锭
+wuqidashi:addSkill(duanzao) -- 锻造
+wuqidashi:addSkill(duanzao_distance)
+extension:insertRelatedSkills('duanzao', '#duanzao_distance')
 -- 孙权
 sunquan_s:addSkill(zhiheng_s)
 sunquan_s:addSkill('jiuyuan')
@@ -685,6 +1055,48 @@ sgs.LoadTranslationTable({
     [':zhan'] = '锁定技，每当你造成或受到1点伤害后，你与对方各摸一张牌，然后你展示你摸到的牌，若为♥你恢复1点体力，若为♦你增加1点体力上限。',
     ['~zhanshen'] = '虽死犹荣……',
 
+    -- 武器大师
+    ['#wuqidashi'] = '武器大师',
+    ['wuqidashi'] = '武器大师',
+
+    ['liannu'] = '连弩',
+    [':liannu'] = '锁定技，你于出牌阶段内使用【杀】无次数限制。',
+
+    ['cixiong'] = '雌雄',
+    [':cixiong'] = '每当你指定异性角色为【杀】的目标后，你可以令其选择一项：弃置一张手牌，或令你摸一张牌。',
+
+    ['qinggang'] = '青钢',
+    [':qinggang'] = '锁定技，你的【杀】无视目标角色的防具。',
+
+    ['yanyue'] = '偃月',
+    [':yanyue'] = '每当你使用的【杀】被【闪】抵消后，你可以对该角色再使用一张【杀】。',
+
+    ['zhangba'] = '丈八',
+    [':zhangba'] = '你可以将两张手牌当【杀】使用或打出。',
+
+    ['guanshi'] = '贯石',
+    [':guanshi'] = '每当你使用的【杀】被【闪】抵消后，你可以弃置两张牌，则此【杀】继续造成伤害。',
+
+    ['fangtian'] = '方天',
+    [':fangtian'] = '锁定技，你使用最后的手牌【杀】可以额外选择至多两名目标。',
+
+    ['qilin'] = '麒麟',
+    [':qilin'] = '每当你使用【杀】对目标角色造成伤害时，你可以弃置其装备区内的一张坐骑牌。',
+    ['qilin:dhorse'] = '+1坐骑',
+    ['qilin:ohorse'] = '-1坐骑',
+
+    ['hanbing'] = '寒冰',
+    [':hanbing'] = '每当你使用【杀】对目标角色造成伤害时，若该角色有牌，你可以防止此伤害，然后依次弃置其两张牌。',
+
+    ['zhuque'] = '朱雀',
+    [':zhuque'] = '你可以将一张普通【杀】当火【杀】使用。',
+
+    ['guding'] = '古锭',
+    [':guding'] = '锁定技，每当你使用【杀】对目标角色造成伤害时，若该角色没有手牌，此伤害+1。',
+
+    ['duanzao'] = '锻造',
+    [':duanzao'] = '你可以将一张武器牌视为【铁索连环】使用或重铸。你的攻击范围为5。',
+
     -- 孙权
     ['#sunquan_s'] = '年轻的贤哲',
     ['sunquan_s'] = '孙权',
@@ -712,7 +1124,7 @@ sgs.LoadTranslationTable({
     ['zhaoyun_s'] = '赵云',
 
     ['longdan_s'] = '龙胆',
-    [':longdan_s'] = '你可以将一张【杀】/【闪】、【酒】/【桃】、【南蛮入侵】/【万箭齐发】、【过河拆桥】/【顺手牵羊】互相视为使用或打出；<br/>你可以将一张装备牌视为【铁索连环】使用或打出。',
+    [':longdan_s'] = '你可以将一张【杀】/【闪】、【酒】/【桃】、【南蛮入侵】/【万箭齐发】、【过河拆桥】/【顺手牵羊】互相视为使用或打出；<br/>你可以将一张装备牌视为【铁索连环】使用或重铸。',
     ['$longdan_s1'] = '龙威虎胆，斩敌破阵！',
     ['$longdan_s2'] = '进退自如，游刃有余！',
     ['$longdan_s3'] = '能进能退，乃真正法器！',
