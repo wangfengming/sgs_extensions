@@ -22,6 +22,8 @@ luxun_s = sgs.General(extension, 'luxun_s', 'wu', 3)
 zhaoyun_s = sgs.General(extension, 'zhaoyun_s', 'shu', 4)
 -- 张飞
 zhangfei_s = sgs.General(extension, 'zhangfei_s', 'shu', 4)
+-- 华佗
+huatuo_s = sgs.General(extension, 'huatuo_s', 'qun', 3)
 
 -- 觉醒提示
 function sendWakeLog(player, name)
@@ -943,7 +945,18 @@ paoxiao_count = sgs.CreateTargetModSkill({
         return 0
     end
 })
-
+-- 益寿
+yishou = sgs.CreateTriggerSkill({
+    name = 'yishou',
+    frequency = sgs.Skill_Compulsory,
+    events = { sgs.Damaged, sgs.HpLost },
+    on_trigger = function(self, event, player, data)
+        local room = player:getRoom()
+        gainMaxHp(player)
+        room:broadcastSkillInvoke(self:objectName())
+        room:notifySkillInvoked(player, self:objectName())
+    end
+})
 -- 添加技能
 AddGlobalSkills({
     yanbao = yanbao,
@@ -995,6 +1008,10 @@ luxun_s:addSkill(lianying_s)
 zhangfei_s:addSkill(paoxiao_s)
 zhangfei_s:addSkill(paoxiao_count)
 extension:insertRelatedSkills('paoxiao_s', '#paoxiao_count')
+-- 华佗
+huatuo_s:addSkill('qingnang')
+huatuo_s:addSkill('jijiu')
+huatuo_s:addSkill(yishou)
 
 -- 翻译
 sgs.LoadTranslationTable({
@@ -1159,4 +1176,16 @@ sgs.LoadTranslationTable({
     ['$lianying_s3'] = '旧的不去，新的不来。',
 
     ['~luxun_s'] = '我还是太年轻了……',
+
+    -- 华佗
+    ['#huatuo_s'] = '神医',
+    ['huatuo_s'] = '华佗',
+
+    ['yishou'] = '益寿',
+    [':yishou'] = '锁定技，当你受到伤害或者流失体力时，你增加1点体力上限。',
+
+    ['$yishou1'] = '早睡早起，方能养生。',
+    ['$yishou2'] = '生老病死，命不可违。',
+
+    ['~huatuo_s'] = '医者……不能自医啊……',
 })
