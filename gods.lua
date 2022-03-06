@@ -887,6 +887,20 @@ longdan_s = sgs.CreateOneCardViewAsSkill({
         return vs_card
     end
 })
+-- 龙胆摸牌
+longdan_draw = sgs.CreateTriggerSkill({
+    name = '#longdan_draw',
+    frequency = sgs.Skill_Compulsory,
+    events = { sgs.CardUsed, sgs.CardResponded },
+    on_trigger = function(self, event, player, data)
+        local card = getUseOrRespondCard(event, data)
+        if not card
+            or card:getSkillName() ~= longdan_s:objectName() then
+            return
+        end
+        player:drawCards(1, self:objectName())
+    end
+})
 -- 谦逊
 qianxun_s = sgs.CreateProhibitSkill({
     name = 'qianxun_s',
@@ -920,7 +934,7 @@ lianying_s = sgs.CreateTriggerSkill({
 -- 咆哮
 paoxiao_s = sgs.CreateTriggerSkill({
     name = 'paoxiao_s',
-    frequency = sgs.Skill_Frequent,
+    frequency = sgs.Skill_Compulsory,
     events = { sgs.CardUsed, sgs.CardResponded },
     on_trigger = function(self, event, player, data)
         local room = player:getRoom()
@@ -930,17 +944,15 @@ paoxiao_s = sgs.CreateTriggerSkill({
             or not card:isKindOf('Slash') then
             return
         end
-        if room:askForSkillInvoke(player, self:objectName()) then
-            room:broadcastSkillInvoke(self:objectName())
-            player:drawCards(1, self:objectName())
-        end
+        room:broadcastSkillInvoke(self:objectName())
+        player:drawCards(1, self:objectName())
     end
 })
 paoxiao_count = sgs.CreateTargetModSkill({
     name = '#paoxiao_count',
     residue_func = function(self, from, card)
         if from:hasSkill(paoxiao_s:objectName()) then
-            return 3
+            return 4
         end
         return 0
     end
@@ -1052,9 +1064,12 @@ extension:insertRelatedSkills('duanzao', '#duanzao_distance')
 sunquan_s:addSkill(zhiheng_s)
 sunquan_s:addSkill('jiuyuan')
 -- 甘宁
+ganning_s:addSkill('qixi')
 ganning_s:addSkill(qixi_s)
 -- 赵云
 zhaoyun_s:addSkill(longdan_s)
+zhaoyun_s:addSkill(longdan_draw)
+extension:insertRelatedSkills('longdan_s', '#longdan_draw')
 -- 陆逊
 luxun_s:addSkill(qianxun_s)
 luxun_s:addSkill(lianying_s)
@@ -1195,7 +1210,7 @@ sgs.LoadTranslationTable({
     ['zhaoyun_s'] = '赵云',
 
     ['longdan_s'] = '龙胆',
-    [':longdan_s'] = '你可以将一张【杀】/【闪】、【酒】/【桃】、【南蛮入侵】/【万箭齐发】、【过河拆桥】/【顺手牵羊】互相视为使用或打出；<br/>你可以将一张装备牌视为【铁索连环】使用或重铸。',
+    [':longdan_s'] = '你可以将一张【杀】/【闪】、【酒】/【桃】、【南蛮入侵】/【万箭齐发】、【过河拆桥】/【顺手牵羊】互相视为使用或打出；<br/>你可以将一张装备牌视为【铁索连环】使用或重铸。你发动此技能使用牌时摸一张牌。',
     ['$longdan_s1'] = '龙威虎胆，斩敌破阵！',
     ['$longdan_s2'] = '进退自如，游刃有余！',
     ['$longdan_s3'] = '能进能退，乃真正法器！',
@@ -1207,7 +1222,7 @@ sgs.LoadTranslationTable({
     ['zhangfei_s'] = '张飞',
 
     ['paoxiao_s'] = '咆哮',
-    [':paoxiao_s'] = '出牌阶段，你可以额外使用3张【杀】；每当你使用或打出一张【杀】时，你可以摸一张牌。',
+    [':paoxiao_s'] = '锁定技，出牌阶段，你可以额外使用4张【杀】；每当你使用或打出一张【杀】时，你摸1张牌。',
     ['$paoxiao_s1'] = '喝啊~~~',
     ['$paoxiao_s2'] = '今必斩汝马下！',
     ['$paoxiao_s3'] = '燕人张飞在此！',
