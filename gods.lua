@@ -24,6 +24,8 @@ zhaoyun_s = sgs.General(extension, 'zhaoyun_s', 'shu', 4)
 zhangfei_s = sgs.General(extension, 'zhangfei_s', 'shu', 4)
 -- 华佗
 huatuo_s = sgs.General(extension, 'huatuo_s', 'qun', 3)
+-- 关羽
+guanyu_s = sgs.General(extension, 'guanyu_s', 'shu', 4)
 
 -- 觉醒提示
 function sendWakeLog(player, name)
@@ -1023,6 +1025,24 @@ yishou = sgs.CreateTriggerSkill({
         end
     end
 })
+-- 武神
+wushen_s = sgs.CreateTriggerSkill({
+    name = 'wushen_s',
+    frequency = sgs.Skill_Compulsory,
+    events = { sgs.CardUsed, sgs.CardResponded },
+    on_trigger = function(self, event, player, data)
+        local room = player:getRoom()
+        local card = getUseOrRespondCard(event, data)
+        if not card
+            or (card:getHandlingMethod() ~= sgs.Card_MethodUse and card:getHandlingMethod() ~= sgs.Card_MethodResponse)
+            or not card:isRed() then
+            return
+        end
+        room:broadcastSkillInvoke(self:objectName())
+        player:drawCards(1, self:objectName())
+    end
+})
+
 -- 添加技能
 AddGlobalSkills({
     yanbao = yanbao,
@@ -1081,6 +1101,9 @@ extension:insertRelatedSkills('paoxiao_s', '#paoxiao_count')
 huatuo_s:addSkill('jijiu')
 huatuo_s:addSkill(yannian)
 huatuo_s:addSkill(yishou)
+-- 关羽
+guanyu_s:addSkill('wusheng')
+guanyu_s:addSkill(wushen_s)
 
 -- 翻译
 sgs.LoadTranslationTable({
@@ -1260,4 +1283,14 @@ sgs.LoadTranslationTable({
     ['$yishou1'] = '早睡早起，方能养生。',
 
     ['~huatuo_s'] = '医者……不能自医啊……',
+
+    -- 关羽
+    ['#guanyu_s'] = '美髯公',
+    ['guanyu_s'] = '关羽',
+
+    ['wushen_s'] = '武神',
+    [':wushen_s'] = '锁定技，每当你使用或打出一张红色牌，你摸1张牌。',
+    ['$wushen_s1'] = '关羽在此，尔等受死！',
+
+    ['~guanyu_s'] = '什么？此地名叫麦城？',
 })
