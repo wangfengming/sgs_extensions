@@ -16,6 +16,8 @@ wuqidashi = sgs.General(extension, 'wuqidashi', 'god', 4, false)
 sunquan_s = sgs.General(extension, 'sunquan_s$', 'wu', 4)
 -- 甘宁
 ganning_s = sgs.General(extension, 'ganning_s', 'wu', 4)
+-- 甘宁
+ganning_r = sgs.General(extension, 'ganning_r', 'wu', 4)
 -- 陆逊
 luxun_s = sgs.General(extension, 'luxun_s', 'wu', 3)
 -- 赵云
@@ -803,6 +805,25 @@ qixi_s = sgs.CreateTriggerSkill({
         room:useCard(use)
     end
 })
+-- 奇袭
+qixi_rCard = sgs.CreateSkillCard({
+    name = 'qixi_r',
+    filter = function(self, targets, to_select, player)
+        return #targets < 1 and to_select:getCardCount(true, true) > 0
+    end,
+    on_effect = function(self, effect)
+        local from = effect.from
+        local to = effect.to
+        local room = to:getRoom()
+        local card_id = room:askForCardChosen(from, to, 'hej', self:objectName(), false)
+        local card = sgs.Sanguosha:getCard(card_id)
+        room:obtainCard(from, card, false)
+    end,
+})
+qixi_r = CreateViewAsSkill({
+    name = 'qixi_r',
+    card = qixi_rCard,
+})
 -- 龙胆
 longdan_s = sgs.CreateOneCardViewAsSkill({
     name = 'longdan_s',
@@ -1084,8 +1105,8 @@ extension:insertRelatedSkills('duanzao', '#duanzao_distance')
 sunquan_s:addSkill(zhiheng_s)
 sunquan_s:addSkill('jiuyuan')
 -- 甘宁
-ganning_s:addSkill('qixi')
 ganning_s:addSkill(qixi_s)
+ganning_r:addSkill(qixi_r)
 -- 赵云
 zhaoyun_s:addSkill(longdan_s)
 zhaoyun_s:addSkill(longdan_draw)
@@ -1227,6 +1248,17 @@ sgs.LoadTranslationTable({
     ['$qixi_s2'] = '弟兄们，准备动手！',
     ['$qixi_s3'] = '接招吧！',
     ['~ganning_s'] = '别管我……继续杀……',
+
+    -- 甘宁
+    ['#ganning_r'] = '锦帆游侠',
+    ['ganning_r'] = '甘宁',
+
+    ['qixi_r'] = '奇袭',
+    [':qixi_r'] = '出牌阶段限一次，你可以选择一名角色，获得其一张牌。',
+    ['$qixi_r1'] = '你用不了这么多了！',
+    ['$qixi_r2'] = '弟兄们，准备动手！',
+    ['$qixi_r3'] = '接招吧！',
+    ['~ganning_r'] = '别管我……继续杀……',
 
     -- 赵云
     ['#zhaoyun_s'] = '虎威将军',

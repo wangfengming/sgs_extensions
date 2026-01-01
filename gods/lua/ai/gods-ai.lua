@@ -173,26 +173,34 @@ sgs.ai_card_intention.zhiheng_s = function(self, card, from, tos, source)
 end
 
 -- 奇袭
-sgs.ai_skill_playerchosen.qixi_s = function(self, targets)
-    local dismantlement = sgs.Sanguosha:cloneCard('dismantlement', sgs.Card_NoSuit, 0)
-    dismantlement:setSkillName('qixi_s')
-    local dummy_use = {
-        isDummy = true,
-        to = sgs.SPlayerList(),
-        current_targets = {},
-    }
-    self:useCardSnatchOrDismantlement(dismantlement, dummy_use)
-    if dummy_use.card and dummy_use.to:length() > 0 then
-        return dummy_use.to:first()
-    end
-    local target_table = sgs.QList2Table(targets)
-    self:sort(target_table)
-    for _, p in ipairs(target_table) do
-        if self:isEnemy(p) and p:getCardCount(true, false) > 0 then
-            return p
+function createQiXiPlayerChosen(spec)
+    function QiXiPlayerChosen(self, targets)
+        local dismantlement = sgs.Sanguosha:cloneCard('dismantlement', sgs.Card_NoSuit, 0)
+        dismantlement:setSkillName(spec.skill_name)
+        local dummy_use = {
+            isDummy = true,
+            to = sgs.SPlayerList(),
+            current_targets = {},
+        }
+        self:useCardSnatchOrDismantlement(dismantlement, dummy_use)
+        if dummy_use.card and dummy_use.to:length() > 0 then
+            return dummy_use.to:first()
+        end
+        local target_table = sgs.QList2Table(targets)
+        self:sort(target_table)
+        for _, p in ipairs(target_table) do
+            if self:isEnemy(p) and p:getCardCount(true, false) > 0 then
+                return p
+            end
         end
     end
+    return QiXiPlayerChosen
 end
+sgs.ai_skill_playerchosen.qixi_s = createQiXiPlayerChosen('qixi_s')
+sgs.ai_skill_playerchosen.qixi_r = createQiXiPlayerChosen('qixi_r')
+
+sgs.ai_use_value.qixi_r = sgs.ai_use_value.Dismantlement + 1
+sgs.ai_use_priority.qixi_r = sgs.ai_use_priority.Dismantlement + 1
 
 -- 龙胆
 local longdan_s_skill = {}
