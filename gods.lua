@@ -29,61 +29,6 @@ huatuo_s = sgs.General(extension, 'huatuo_s', 'qun', 3)
 -- 关羽
 guanyu_s = sgs.General(extension, 'guanyu_s', 'shu', 4)
 
--- 觉醒提示
-function sendWakeLog(player, name)
-    local log = sgs.LogMessage()
-    log.type = '#Wake'
-    log.from = player
-    log.arg = name
-    player:getRoom():sendLog(log)
-end
-
-function sendGainMaxHpLog(player, count)
-    local log = sgs.LogMessage()
-    log.type = '#GainMaxHp'
-    log.from = player
-    log.arg = ('%d'):format(count or 1)
-    player:getRoom():sendLog(log)
-end
-
-function gainMaxHp(player, count)
-    count = count or 1
-    local room = player:getRoom()
-    room:setPlayerProperty(player, 'maxhp', sgs.QVariant(player:getMaxHp() + count))
-    sendGainMaxHpLog(player, count)
-end
-
-function sendLog(room, arg)
-    local log = sgs.LogMessage()
-    log.type = '#Log'
-    log.arg = arg
-    room:sendLog(log)
-end
-
-function max(a, b)
-    if a < b then
-        return b
-    end
-    return a
-end
-
-function min(a, b)
-    if a > b then
-        return b
-    end
-    return a
-end
-
-function getUseOrRespondCard(event, data)
-    if event == sgs.CardUsed or event == sgs.PreCardUsed then
-        local use = data:toCardUse()
-        return use.card
-    elseif event == sgs.CardResponded then
-        local resp = data:toCardResponse()
-        return resp.m_card
-    end
-end
-
 -- 火球
 huoqiuCard = sgs.CreateSkillCard({
     name = 'huoqiu',
@@ -91,7 +36,7 @@ huoqiuCard = sgs.CreateSkillCard({
         local from = effect.from
         local to = effect.to
         local room = to:getRoom()
-        local judge = CreateJudge({
+        local judge = helper.CreateJudge({
             pattern = '.|red',
             reason = self:objectName(),
             who = from,
@@ -99,7 +44,7 @@ huoqiuCard = sgs.CreateSkillCard({
         })
         room:judge(judge)
         if judge:isGood() then
-            local damage = CreateDamage({
+            local damage = helper.CreateDamage({
                 damage = 1,
                 from = from,
                 to = to,
@@ -111,7 +56,7 @@ huoqiuCard = sgs.CreateSkillCard({
         end
     end,
 })
-huoqiu = CreateViewAsSkill({
+huoqiu = helper.CreateViewAsSkill({
     name = 'huoqiu',
     card = huoqiuCard,
     n = 1,
@@ -123,7 +68,7 @@ yanbaoCard = sgs.CreateSkillCard({
         local from = effect.from
         local to = effect.to
         local room = to:getRoom()
-        local judge = CreateJudge({
+        local judge = helper.CreateJudge({
             pattern = '.|red',
             reason = self:objectName(),
             who = from,
@@ -131,7 +76,7 @@ yanbaoCard = sgs.CreateSkillCard({
         })
         room:judge(judge)
         if judge:isGood() then
-            local damage = CreateDamage({
+            local damage = helper.CreateDamage({
                 damage = 1,
                 from = from,
                 to = to,
@@ -146,7 +91,7 @@ yanbaoCard = sgs.CreateSkillCard({
         end
     end,
 })
-yanbao = CreateViewAsSkill({
+yanbao = helper.CreateViewAsSkill({
     name = 'yanbao',
     card = yanbaoCard,
     n = 1,
@@ -180,7 +125,7 @@ huozhong = sgs.CreateTriggerSkill({
                 room:broadcastSkillInvoke(self:objectName())
                 room:notifySkillInvoked(player, self:objectName())
                 room:setPlayerMark(player, self:objectName(), 1)
-                sendWakeLog(player, self:objectName())
+                helper.sendWakeLog(player, self:objectName())
                 room:changeMaxHpForAwakenSkill(player, 0)
                 room:detachSkillFromPlayer(player, 'huoqiu')
                 room:acquireSkill(player, 'yanbao')
@@ -241,7 +186,7 @@ chuilian = sgs.CreateTriggerSkill({
         room:broadcastSkillInvoke(self:objectName())
         room:notifySkillInvoked(player, self:objectName())
         room:setPlayerMark(player, self:objectName(), 1)
-        sendWakeLog(player, self:objectName())
+        helper.sendWakeLog(player, self:objectName())
         local recover = sgs.RecoverStruct()
         recover.recover = 1
         recover.who = player
@@ -391,7 +336,7 @@ zhan = sgs.CreateTriggerSkill({
                 recover.who = player
                 room:recover(player, recover)
             elseif suit == sgs.Card_Diamond then
-                gainMaxHp(player)
+                helper.gainMaxHp(player)
             end
         end
         return false
@@ -527,7 +472,7 @@ zhangba_emotion = sgs.CreateTriggerSkill({
     events = { sgs.PreCardUsed, sgs.CardResponded },
     on_trigger = function(self, event, player, data)
         local room = player:getRoom()
-        local card = getUseOrRespondCard(event, data)
+        local card = helper.getUseOrRespondCard(event, data)
         if card and card:isKindOf('Slash') and card:getSkillName() == zhangba:objectName() then
             room:setEmotion(player, 'weapon/spear')
         end
@@ -767,7 +712,7 @@ zhiheng_sCard = sgs.CreateSkillCard({
         end
     end,
 })
-zhiheng_s = CreateViewAsSkill({
+zhiheng_s = helper.CreateViewAsSkill({
     name = 'zhiheng_s',
     card = zhiheng_sCard,
 })
@@ -778,7 +723,7 @@ qixi_s = sgs.CreateTriggerSkill({
     events = { sgs.CardUsed, sgs.CardResponded },
     on_trigger = function(self, event, player, data)
         local room = player:getRoom()
-        local card = getUseOrRespondCard(event, data)
+        local card = helper.getUseOrRespondCard(event, data)
         if not card
             or (card:getHandlingMethod() ~= sgs.Card_MethodUse and card:getHandlingMethod() ~= sgs.Card_MethodResponse)
             or not card:isBlack() then
@@ -820,7 +765,7 @@ qixi_rCard = sgs.CreateSkillCard({
         room:obtainCard(from, card, false)
     end,
 })
-qixi_r = CreateViewAsSkill({
+qixi_r = helper.CreateViewAsSkill({
     name = 'qixi_r',
     card = qixi_rCard,
 })
@@ -916,7 +861,7 @@ longdan_draw = sgs.CreateTriggerSkill({
     frequency = sgs.Skill_Compulsory,
     events = { sgs.CardUsed, sgs.CardResponded },
     on_trigger = function(self, event, player, data)
-        local card = getUseOrRespondCard(event, data)
+        local card = helper.getUseOrRespondCard(event, data)
         if not card
             or card:getSkillName() ~= longdan_s:objectName() then
             return
@@ -961,7 +906,7 @@ paoxiao_s = sgs.CreateTriggerSkill({
     events = { sgs.CardUsed, sgs.CardResponded },
     on_trigger = function(self, event, player, data)
         local room = player:getRoom()
-        local card = getUseOrRespondCard(event, data)
+        local card = helper.getUseOrRespondCard(event, data)
         if not card
             or (card:getHandlingMethod() ~= sgs.Card_MethodUse and card:getHandlingMethod() ~= sgs.Card_MethodResponse)
             or not card:isKindOf('Slash') then
@@ -993,16 +938,16 @@ yannian = sgs.CreateTriggerSkill({
             or not card:isKindOf('Peach') then
             return
         end
-        function helper(target)
+        function handleForTarget(target)
             if not target or not target:isAlive() then
                 return
             end
             room:broadcastSkillInvoke(self:objectName())
             room:notifySkillInvoked(player, self:objectName())
-            gainMaxHp(target)
+            helper.gainMaxHp(target)
         end
         for _, to in sgs.qlist(use.to) do
-            helper(to)
+            handleForTarget(to)
         end
     end
 })
@@ -1053,7 +998,7 @@ wushen_s = sgs.CreateTriggerSkill({
     events = { sgs.CardUsed, sgs.CardResponded },
     on_trigger = function(self, event, player, data)
         local room = player:getRoom()
-        local card = getUseOrRespondCard(event, data)
+        local card = helper.getUseOrRespondCard(event, data)
         if not card
             or (card:getHandlingMethod() ~= sgs.Card_MethodUse and card:getHandlingMethod() ~= sgs.Card_MethodResponse)
             or not card:isRed() then
@@ -1065,7 +1010,7 @@ wushen_s = sgs.CreateTriggerSkill({
 })
 
 -- 添加技能
-AddGlobalSkills({
+helper.AddGlobalSkills({
     yanbao = yanbao,
     huodun = huodun,
 })
