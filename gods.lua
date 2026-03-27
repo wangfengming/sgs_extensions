@@ -188,11 +188,12 @@ chuilian = sgs.CreateTriggerSkill({
         room:setPlayerMark(player, self:objectName(), 1)
         helper.sendWakeLog(player, self:objectName())
         local recover = sgs.RecoverStruct()
-        recover.recover = 1
+        recover.recover = 2
         recover.who = player
         room:recover(player, recover)
         room:changeMaxHpForAwakenSkill(player, 0)
         room:acquireSkill(player, 'huodun')
+        room:acquireSkill(player, 'huoqiang')
         return false
     end,
 })
@@ -251,6 +252,15 @@ huodun = CreateDun({
     priority = -1,
     can_trigger = function(_, damage)
         return damage.nature == sgs.DamageStruct_Fire
+    end
+})
+huoqiang = sgs.CreateDistanceSkill({
+    name = 'huoqiang',
+    correct_func = function(self, from, to)
+        if to:hasSkill(self:objectName()) then
+            return 2
+        end
+        return 0
     end
 })
 -- 好学
@@ -1013,6 +1023,7 @@ wushen_s = sgs.CreateTriggerSkill({
 helper.AddGlobalSkills({
     yanbao = yanbao,
     huodun = huodun,
+    huoqiang = huoqiang,
 })
 
 -- 火神
@@ -1025,6 +1036,7 @@ huozi:addSkill(konghuo_filter)
 extension:insertRelatedSkills('konghuo', '#konghuo_filter')
 huozi:addSkill(chuilian) -- 锤炼
 huozi:addRelateSkill('huodun') -- 火盾
+huozi:addRelateSkill('huoqiang') -- 火墙
 -- 学神
 xueshen:addSkill(haoxue) -- 好学
 -- 战神
@@ -1103,13 +1115,17 @@ sgs.LoadTranslationTable({
     ['#KonghuoDamage'] = '%from 的 “%arg”触发，[<font color="yellow"><b>无属性</b></font>]伤害视为[<font color="yellow"><b>火属性</b></font>]伤害！',
 
     ['chuilian'] = '锤炼',
-    [':chuilian'] = '觉醒技，当你的体力值为1或以下时，你恢复1点体力，然后获得技能<b>“火盾”</b>',
+    [':chuilian'] = '觉醒技，当你的体力值为1或以下时，你恢复2点体力，然后获得技能<b>“火盾”</b>、<b>“火墙”</b>',
 
     ['huodun'] = '火盾',
     [':huodun'] = '锁定技，你每个回合受到的火焰伤害最多为1点。',
     ['@huodun'] = '火盾',
     ['#DunTrigger'] = '%from 的 “%arg”被触发，本次受到伤害为 %arg2 点',
     ['#DunAvoid'] = '%from 的 “%arg”被触发，免疫本次伤害',
+
+    ['huoqiang'] = '火墙',
+    [':huoqiang'] = '锁定技，其他角色与你的距离+2。',
+
     ['~huozi'] = '熄灭了',
 
     -- 学神
