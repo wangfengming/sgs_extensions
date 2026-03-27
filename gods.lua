@@ -26,6 +26,8 @@ zhaoyun_s = sgs.General(extension, 'zhaoyun_s', 'shu', 4)
 zhangfei_s = sgs.General(extension, 'zhangfei_s', 'shu', 4)
 -- 华佗
 huatuo_s = sgs.General(extension, 'huatuo_s', 'qun', 3)
+-- 华佗
+huatuo_r = sgs.General(extension, 'huatuo_r', 'qun', 3)
 -- 关羽
 guanyu_s = sgs.General(extension, 'guanyu_s', 'shu', 4)
 
@@ -1001,6 +1003,38 @@ yishou = sgs.CreateTriggerSkill({
         end
     end
 })
+-- 刮骨
+guagu_r = sgs.CreateTriggerSkill({
+    name = 'guagu_r',
+    frequency = sgs.Skill_Compulsory,
+    events = { sgs.Damaged },
+    on_trigger = function(self, event, player, data)
+        local damage = data:toDamage()
+        if damage.damage <= 0 then
+            return false
+        end
+        local room = player:getRoom()
+        room:broadcastSkillInvoke(self:objectName())
+        helper.gainMaxHp(player)
+    end
+})
+-- 疗伤
+liaoshang = sgs.CreateTriggerSkill({
+    name = 'liaoshang',
+    frequency = sgs.Skill_Compulsory,
+    events = { sgs.CardUsed, sgs.CardResponded },
+    on_trigger = function(self, event, player, data)
+        local room = player:getRoom()
+        local card = helper.getUseOrRespondCard(event, data)
+        if card and card:getSuit() == sgs.Card_Heart then
+            room:broadcastSkillInvoke(self:objectName())
+            local recover = sgs.RecoverStruct()
+            recover.recover = 1
+            recover.who = player
+            room:recover(player, recover)
+        end
+    end
+})
 -- 武神
 wushen_s = sgs.CreateTriggerSkill({
     name = 'wushen_s',
@@ -1079,6 +1113,9 @@ extension:insertRelatedSkills('paoxiao_s', '#paoxiao_count')
 huatuo_s:addSkill('jijiu')
 huatuo_s:addSkill(yannian)
 huatuo_s:addSkill(yishou)
+-- 华佗
+huatuo_r:addSkill(guagu_r)
+huatuo_r:addSkill(liaoshang)
 -- 关羽
 guanyu_s:addSkill('wusheng')
 guanyu_s:addSkill(wushen_s)
@@ -1276,6 +1313,20 @@ sgs.LoadTranslationTable({
     ['$yishou1'] = '早睡早起，方能养生。',
 
     ['~huatuo_s'] = '医者……不能自医啊……',
+
+    -- 华佗
+    ['#huatuo_r'] = '神医',
+    ['huatuo_r'] = '华佗',
+
+    ['guagu_r'] = '刮骨',
+    [':guagu_r'] = '锁定技，当你受到伤害时，增加1点体力上限。',
+    ['$guagu_r1'] = '病入膏肓，需下猛药。',
+
+    ['liaoshang'] = '疗伤',
+    [':liaoshang'] = '锁定技，当你使用或打出♥牌时，恢复1点体力。',
+    ['$liaoshang1'] = '早睡早起，方能养生。',
+
+    ['~huatuo_r'] = '医者……不能自医啊……',
 
     -- 关羽
     ['#guanyu_s'] = '美髯公',
