@@ -948,6 +948,7 @@ yanshou = sgs.CreateTriggerSkill({
             return
         end
         local room = player:getRoom()
+
         -- 回合结束时，如果有标记，则摸牌
         if event == sgs.EventPhaseStart then
             if player:getPhase() == sgs.Player_Finish then
@@ -969,27 +970,39 @@ yanshou = sgs.CreateTriggerSkill({
             return
         end
 
-        room:broadcastSkillInvoke(self:objectName())
-        room:notifySkillInvoked(player, self:objectName())
+        local hasTrigger = false
 
         -- 目标增加1点体力上限
         function handleForTarget(target)
             if not target or not target:isAlive() then
                 return
             end
+            if target:getMark('@yanshou_max_hp') > 0 then
+                return
+            end
+            hasTrigger = true
             helper.gainMaxHp(target)
+            target:gainMark('@yanshou_max_hp')
         end
         for _, to in sgs.qlist(use.to) do
             handleForTarget(to)
         end
+
         -- 华佗摸牌
         local card_id = room:getNCards(1, false):at(0)
         local draw_card = sgs.Sanguosha:getCard(card_id)
         room:obtainCard(player, draw_card, false)
         room:showCard(player, card_id)
-        if draw_card:isRed() and player:getMark('@yanshou') < 3 then
+        local maxDrawCard = 2
+        if draw_card:isRed() and player:getMark('@yanshou') < maxDrawCard then
             -- 如果是红色，华佗回合结束时摸牌+1
+            hasTrigger = true
             player:gainMark('@yanshou')
+        end
+
+        if hasTrigger then
+            room:broadcastSkillInvoke(self:objectName())
+            room:notifySkillInvoked(player, self:objectName())
         end
     end
 })
@@ -1014,15 +1027,24 @@ guagu_r = sgs.CreateTriggerSkill({
         if damage.damage <= 0 then
             return false
         end
+        local maxGainMaxHp = 4
+        local alreadyGainMaxHp = player:getMark('@guagu_r_max_hp')
+        if alreadyGainMaxHp == maxGainMaxHp then
+            return
+        end
         room:broadcastSkillInvoke(self:objectName())
         player:gainMark('@guagu_r', damage.damage)
         local count = player:getMark('@guagu_r')
-        local gainMaxHp = math.floor(count / 2)
-        local remainder = count % 2
+        local gainMaxHp = helper.min(math.floor(count / 2), maxGainMaxHp - alreadyGainMaxHp)
+        alreadyGainMaxHp = alreadyGainMaxHp + gainMaxHp
         if gainMaxHp > 0 then
             helper.gainMaxHp(player, gainMaxHp)
+            player:gainMark('@guagu_r_max_hp', gainMaxHp)
         end
-        if remainder ~= count then
+        local remainder = count % 2
+        if alreadyGainMaxHp == maxGainMaxHp then
+            player:loseMark('@guagu_r', count)
+        elseif remainder ~= count then
             player:loseMark('@guagu_r', count - remainder)
         end
     end
@@ -1318,9 +1340,11 @@ sgs.LoadTranslationTable({
     ['huatuo_s'] = '华佗',
 
     ['yanshou'] = '延寿',
-    [':yanshou'] = '锁定技，当你于回合外使用【桃】时，目标增加1点体力上限。然后你摸一张牌并展示，如果为红色牌，每当你的回合结束时你摸一张牌，最多叠加到摸三张牌。',
+    [':yanshou'] = '锁定技，当你于回合外使用【桃】时，目标增加1点体力上限(每个角色限一次)。然后你摸一张牌并展示，如果为红色牌，每当你的回合结束时你摸一张牌(最多摸2张牌)。',
     ['$yanshou1'] = '越老越要补啊。',
     ['$yanshou2'] = '早睡早起，方能养生。',
+    ['@yanshou'] = '延寿',
+    ['@yanshou_max_hp'] = '延寿体力上限',
 
     ['~huatuo_s'] = '医者……不能自医啊……',
 
@@ -1329,9 +1353,10 @@ sgs.LoadTranslationTable({
     ['huatuo_r'] = '华佗',
 
     ['guagu_r'] = '刮骨',
-    [':guagu_r'] = '锁定技，每当你累计受到2点伤害，你增加1点体力上限。游戏开始时你受到1点伤害。',
+    [':guagu_r'] = '锁定技，每当你累计受到2点伤害，你增加1点体力上限(最多增加4点体力上限)。游戏开始时你受到1点伤害。',
     ['$guagu_r1'] = '病入膏肓，需下猛药。',
     ['@guagu_r'] = '刮骨',
+    ['@guagu_r_max_hp'] = '刮骨体力上限',
 
     ['liaoshang'] = '疗伤',
     [':liaoshang'] = '锁定技，每当你累计使用或打出2张红色牌，你恢复1点体力。',
