@@ -27,7 +27,7 @@ zhangfei_s = sgs.General(extension, 'zhangfei_s', 'shu', 4)
 -- 华佗
 huatuo_s = sgs.General(extension, 'huatuo_s', 'qun', 3)
 -- 华佗
-huatuo_r = sgs.General(extension, 'huatuo_r', 'qun', 3)
+huatuo_r = sgs.General(extension, 'huatuo_r', 'qun', 4)
 -- 关羽
 guanyu_s = sgs.General(extension, 'guanyu_s', 'shu', 4)
 
@@ -1007,15 +1007,34 @@ yishou = sgs.CreateTriggerSkill({
 guagu_r = sgs.CreateTriggerSkill({
     name = 'guagu_r',
     frequency = sgs.Skill_Compulsory,
-    events = { sgs.Damaged },
+    events = { sgs.GameStart, sgs.Damaged },
     on_trigger = function(self, event, player, data)
+        local room = player:getRoom()
+        if event == sgs.GameStart then
+            local damage = helper.CreateDamage({
+                damage = 1,
+                from = player,
+                to = player,
+                nature = sgs.DamageStruct_Normal,
+            })
+            room:damage(damage)
+            return
+        end
         local damage = data:toDamage()
         if damage.damage <= 0 then
             return false
         end
-        local room = player:getRoom()
         room:broadcastSkillInvoke(self:objectName())
-        helper.gainMaxHp(player)
+        player:gainMark('@guagu_r', damage.damage)
+        local count = player:getMark('@guagu_r')
+        local gainMaxHp = math.floor(count / 2)
+        local remainder = count % 2
+        if gainMaxHp > 0 then
+            helper.gainMaxHp(player, gainMaxHp)
+        end
+        if remainder ~= count then
+            player:loseMark('@guagu_r', count - remainder)
+        end
     end
 })
 -- 疗伤
@@ -1028,10 +1047,15 @@ liaoshang = sgs.CreateTriggerSkill({
         local card = helper.getUseOrRespondCard(event, data)
         if card and card:getSuit() == sgs.Card_Heart then
             room:broadcastSkillInvoke(self:objectName())
-            local recover = sgs.RecoverStruct()
-            recover.recover = 1
-            recover.who = player
-            room:recover(player, recover)
+            if player:getMark('@liaoshang') == 1 then
+                player:loseMark('@liaoshang')
+                local recover = sgs.RecoverStruct()
+                recover.recover = 1
+                recover.who = player
+                room:recover(player, recover)
+            else
+                player:gainMark('@liaoshang')
+            end
         end
     end
 })
@@ -1141,6 +1165,7 @@ sgs.LoadTranslationTable({
     [':huozhong'] = '觉醒技，锁定技，当你首次使用火杀造成伤害后，你失去技能<b>“火球”</b>，并获得技能<b>“炎爆”</b>，然后你的火焰伤害永久+1',
     ['@huozhong'] = '火种',
     ['#HuoZhongDamage'] = '“%arg”效果被触发，造成火焰伤害 +1 点',
+
     ['~huoshen'] = '火……都是火……',
 
     -- 火之子
@@ -1319,12 +1344,14 @@ sgs.LoadTranslationTable({
     ['huatuo_r'] = '华佗',
 
     ['guagu_r'] = '刮骨',
-    [':guagu_r'] = '锁定技，当你受到伤害时，增加1点体力上限。',
+    [':guagu_r'] = '锁定技，每当你累计受到2点伤害，增加1点体力上限。游戏开始时受到1点伤害。',
     ['$guagu_r1'] = '病入膏肓，需下猛药。',
+    ['@guagu_r'] = '刮骨',
 
     ['liaoshang'] = '疗伤',
-    [':liaoshang'] = '锁定技，当你使用或打出♥牌时，恢复1点体力。',
+    [':liaoshang'] = '锁定技，每当你累计使用或打出2张♥牌，恢复1点体力。',
     ['$liaoshang1'] = '早睡早起，方能养生。',
+    ['@liaoshang'] = '疗伤',
 
     ['~huatuo_r'] = '医者……不能自医啊……',
 
