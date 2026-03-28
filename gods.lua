@@ -937,35 +937,9 @@ paoxiao_count = sgs.CreateTargetModSkill({
         return 0
     end
 })
--- 延年
-yannian = sgs.CreateTriggerSkill({
-    name = 'yannian',
-    frequency = sgs.Skill_Compulsory,
-    events = { sgs.CardUsed },
-    on_trigger = function(self, event, player, data)
-        local room = player:getRoom()
-        local use = data:toCardUse()
-        local card = use.card
-        if not card
-            or not card:isKindOf('Peach') then
-            return
-        end
-        function handleForTarget(target)
-            if not target or not target:isAlive() then
-                return
-            end
-            room:broadcastSkillInvoke(self:objectName())
-            room:notifySkillInvoked(player, self:objectName())
-            helper.gainMaxHp(target)
-        end
-        for _, to in sgs.qlist(use.to) do
-            handleForTarget(to)
-        end
-    end
-})
--- 益寿
-yishou = sgs.CreateTriggerSkill({
-    name = 'yishou',
+-- 延寿
+yanshou = sgs.CreateTriggerSkill({
+    name = 'yanshou',
     frequency = sgs.Skill_Compulsory,
     events = { sgs.EventPhaseStart, sgs.CardUsed },
     on_trigger = function(self, event, player, data)
@@ -974,9 +948,10 @@ yishou = sgs.CreateTriggerSkill({
             return
         end
         local room = player:getRoom()
+        -- 回合结束时，如果有标记，则摸牌
         if event == sgs.EventPhaseStart then
             if player:getPhase() == sgs.Player_Finish then
-                local count = player:getMark('@yishou')
+                local count = player:getMark('@yanshou')
                 if count > 0 then
                     room:broadcastSkillInvoke(self:objectName())
                     room:notifySkillInvoked(player, self:objectName())
@@ -985,6 +960,7 @@ yishou = sgs.CreateTriggerSkill({
             end
             return
         end
+
         local use = data:toCardUse()
         local card = use.card
         if not card
@@ -992,14 +968,28 @@ yishou = sgs.CreateTriggerSkill({
             or player:getPhase() ~= sgs.Player_NotActive then
             return
         end
+
         room:broadcastSkillInvoke(self:objectName())
         room:notifySkillInvoked(player, self:objectName())
+
+        -- 目标增加1点体力上限
+        function handleForTarget(target)
+            if not target or not target:isAlive() then
+                return
+            end
+            helper.gainMaxHp(target)
+        end
+        for _, to in sgs.qlist(use.to) do
+            handleForTarget(to)
+        end
+        -- 华佗摸牌
         local card_id = room:getNCards(1, false):at(0)
         local draw_card = sgs.Sanguosha:getCard(card_id)
         room:obtainCard(player, draw_card, false)
         room:showCard(player, card_id)
-        if draw_card:getSuit() == sgs.Card_Heart then
-            player:gainMark('@yishou')
+        if draw_card:isRed() and player:getMark('@yanshou') < 3 then
+            -- 如果是红色，华佗回合结束时摸牌+1
+            player:gainMark('@yanshou')
         end
     end
 })
@@ -1045,7 +1035,7 @@ liaoshang = sgs.CreateTriggerSkill({
     on_trigger = function(self, event, player, data)
         local room = player:getRoom()
         local card = helper.getUseOrRespondCard(event, data)
-        if card and card:getSuit() == sgs.Card_Heart then
+        if card and card:isRed() then
             room:broadcastSkillInvoke(self:objectName())
             if player:getMark('@liaoshang') == 1 then
                 player:loseMark('@liaoshang')
@@ -1135,8 +1125,7 @@ zhangfei_s:addSkill(paoxiao_count)
 extension:insertRelatedSkills('paoxiao_s', '#paoxiao_count')
 -- 华佗
 huatuo_s:addSkill('jijiu')
-huatuo_s:addSkill(yannian)
-huatuo_s:addSkill(yishou)
+huatuo_s:addSkill(yanshou)
 -- 华佗
 huatuo_r:addSkill(guagu_r)
 huatuo_r:addSkill(liaoshang)
@@ -1328,14 +1317,10 @@ sgs.LoadTranslationTable({
     ['#huatuo_s'] = '神医',
     ['huatuo_s'] = '华佗',
 
-    ['yannian'] = '延年',
-    [':yannian'] = '锁定技，当你使用【桃】时，目标增加1点体力上限。',
-    ['$yannian1'] = '越老越要补啊。',
-
-    ['yishou'] = '益寿',
-    [':yishou'] = '锁定技，当你于回合外使用桃时，你摸一张牌然后展示之，如果为♥，你结束阶段开始时摸一张牌',
-    ['@yishou'] = '寿',
-    ['$yishou1'] = '早睡早起，方能养生。',
+    ['yanshou'] = '延寿',
+    [':yanshou'] = '锁定技，当你于回合外使用【桃】时，目标增加1点体力上限。然后你摸一张牌并展示，如果为红色牌，每当你的回合结束时你摸一张牌，最多叠加到摸三张牌。',
+    ['$yanshou1'] = '越老越要补啊。',
+    ['$yanshou2'] = '早睡早起，方能养生。',
 
     ['~huatuo_s'] = '医者……不能自医啊……',
 
@@ -1344,12 +1329,12 @@ sgs.LoadTranslationTable({
     ['huatuo_r'] = '华佗',
 
     ['guagu_r'] = '刮骨',
-    [':guagu_r'] = '锁定技，每当你累计受到2点伤害，增加1点体力上限。游戏开始时受到1点伤害。',
+    [':guagu_r'] = '锁定技，每当你累计受到2点伤害，你增加1点体力上限。游戏开始时你受到1点伤害。',
     ['$guagu_r1'] = '病入膏肓，需下猛药。',
     ['@guagu_r'] = '刮骨',
 
     ['liaoshang'] = '疗伤',
-    [':liaoshang'] = '锁定技，每当你累计使用或打出2张♥牌，恢复1点体力。',
+    [':liaoshang'] = '锁定技，每当你累计使用或打出2张红色牌，你恢复1点体力。',
     ['$liaoshang1'] = '早睡早起，方能养生。',
     ['@liaoshang'] = '疗伤',
 
